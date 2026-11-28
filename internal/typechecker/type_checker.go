@@ -296,6 +296,16 @@ func (c *checker) checkStmt(stmt syntax.Stmt) (err *typeError) {
 		}
 
 		if stmt.Initializer == nil {
+			if !assignable(typ, types.Nil{}) {
+				c.reportAt(
+					fmt.Sprintf(
+						"'%s' (of type %s) cannot be left uninitialized because it can't "+
+							"be nil.",
+						stmt.Name.Lexeme, typ,
+					),
+					stmt.Name.Location(),
+				)
+			}
 			break
 		}
 
