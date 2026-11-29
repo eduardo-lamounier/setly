@@ -61,6 +61,173 @@ func (c checker) elaborateType(typeExpr syntax.TypeExpr) (typ types.Type) {
 	return
 }
 
+func (c *checker) inferBinaryExpr(
+	expr syntax.BinaryExpr,
+) (typ types.Type, err *typeError) {
+	var l types.Type
+	l, err = c.inferExpr(expr.Left, true)
+	if err != nil {
+		return
+	}
+
+	var r types.Type
+	r, err = c.inferExpr(expr.Right, true)
+	if err != nil {
+		return
+	}
+
+	typ = l
+
+	undefOpForType := func() {
+		c.reportAt(
+			fmt.Sprintf(
+				"Operator '%s' not defined for %s.", expr.Operator.Lexeme, l,
+			),
+			expr.Left.Location(),
+		)
+		err = &typeError{}
+	}
+
+	mismatch := func() {
+		c.reportAt(
+			fmt.Sprintf(
+				"Type mismatch (%s and %s) for operator '%s'.",
+				l, r, expr.Operator.Lexeme,
+			),
+			expr.Right.Location(),
+		)
+		err = &typeError{}
+	}
+
+	switch expr.Operator.Kind {
+	case syntax.TokenOr, syntax.TokenAnd:
+		if !l.Equals(r) {
+			typ = types.NewUnion(l, r)
+		}
+	case syntax.TokenPlus,
+		syntax.TokenMinus,
+		syntax.TokenStar,
+		syntax.TokenSlash:
+
+		if !l.Equals(types.Number{}) && !l.Equals(types.String{}) {
+			undefOpForType()
+			return
+		}
+
+		if !l.Equals(r) {
+			mismatch()
+			return
+		}
+	case syntax.TokenEqualEqual,
+		syntax.TokenTildeEqual:
+
+		if !l.Equals(r) {
+			mismatch()
+			return
+		}
+
+		typ = types.Bool{}
+	case syntax.TokenGreater,
+		syntax.TokenLess,
+		syntax.TokenGreaterEqual,
+		syntax.TokenLessEqual:
+
+		if !l.Equals(types.Number{}) && !l.Equals(types.String{}) {
+			undefOpForType()
+			return
+		}
+
+		if !l.Equals(r) {
+			mismatch()
+			return
+		}
+
+		typ = types.Bool{}
+	default:
+		panic(
+			fmt.Sprintf(
+				"Not implemented binary operator to type check: '%s'.",
+				expr.Operator.Lexeme,
+			),
+		)
+	}
+
+	return
+}
+
+func (c *checker) inferCallExpr(
+	expr syntax.CallExpr, valueIsUsed bool,
+) (typ types.Type, err *typeError) {
+	var calleeType types.Type
+	calleeType, err = c.inferExpr(expr.Callee, true)
+	if err != nil {
+		return
+	}
+
+	switch calleeType := calleeType.(type) {
+	case types.Func:
+		for i, argument := range expr.Arguments {
+			var argType types.Type
+			argType, err = c.inferExpr(argument, true)
+
+			if assignable(calleeType.ParamsType[i], argType) {
+				continue
+			}
+
+			c.reportAt(
+				fmt.Sprintf(
+					"Cannot pass argument of type %s where %s is expected.",
+					argType, calleeType.ParamsType[i],
+				),
+				expr.Location(),
+			)
+			err = &typeError{}
+		}
+
+		if calleeType.ReturnType == nil && valueIsUsed {
+			c.reportAt(
+				fmt.Sprintf(
+					"The called function has no return, so the call cannot be used as"+
+						" a value.",
+				),
+				expr.Callee.Location(),
+			)
+			err = &typeError{}
+		}
+
+		typ = calleeType.ReturnType
+	default:
+		c.reportAt(
+			fmt.Sprintf(
+				"Cannot call expression that evaluates to a %s.", calleeType,
+			),
+			expr.Callee.Location(),
+		)
+		err = &typeError{}
+	}
+
+	return
+}
+
+func (c *checker) inferFuncExpr(
+	expr syntax.FuncExpr,
+) (typ types.Type, err *typeError) {
+	returnType := c.elaborateType(expr.ReturnType)
+	paramsType := make([]types.Type, len(expr.Parameters))
+
+	ctx := newContext(c.Context)
+
+	for i, param := range expr.Parameters {
+		paramsType[i] = c.elaborateType(param.Type)
+		ctx.defineVar(param.Name.Lexeme, paramsType[i])
+	}
+
+	c.checkBlock(expr.Body, ctx)
+
+	typ = types.NewFunc(paramsType, returnType)
+	return
+}
+
 func (c *checker) inferExpr(
 	expr syntax.Expr, valueIsUsed bool,
 ) (typ types.Type, err *typeError) {
@@ -74,157 +241,15 @@ func (c *checker) inferExpr(
 			typ = types.Bool{}
 		}
 	case syntax.BinaryExpr:
-		var l types.Type
-		l, err = c.inferExpr(expr.Left, true)
-		if err != nil {
-			return
-		}
-
-		var r types.Type
-		r, err = c.inferExpr(expr.Right, true)
-		if err != nil {
-			return
-		}
-
-		typ = l
-
-		undefOpForType := func() {
-			c.reportAt(
-				fmt.Sprintf(
-					"Operator '%s' not defined for %s.", expr.Operator.Lexeme, l,
-				),
-				expr.Left.Location(),
-			)
-			err = &typeError{}
-		}
-
-		mismatch := func() {
-			c.reportAt(
-				fmt.Sprintf(
-					"Type mismatch (%s and %s) for operator '%s'.",
-					l, r, expr.Operator.Lexeme,
-				),
-				expr.Right.Location(),
-			)
-			err = &typeError{}
-		}
-
-		switch expr.Operator.Kind {
-		case syntax.TokenOr, syntax.TokenAnd:
-			if !l.Equals(r) {
-				typ = types.NewUnion(l, r)
-			}
-		case syntax.TokenPlus,
-			syntax.TokenMinus,
-			syntax.TokenStar,
-			syntax.TokenSlash:
-
-			if !l.Equals(types.Number{}) && !l.Equals(types.String{}) {
-				undefOpForType()
-				return
-			}
-
-			if !l.Equals(r) {
-				mismatch()
-				return
-			}
-		case syntax.TokenEqualEqual,
-			syntax.TokenTildeEqual:
-
-			if !l.Equals(r) {
-				mismatch()
-				return
-			}
-
-			typ = types.Bool{}
-		case syntax.TokenGreater,
-			syntax.TokenLess,
-			syntax.TokenGreaterEqual,
-			syntax.TokenLessEqual:
-
-			if !l.Equals(types.Number{}) && !l.Equals(types.String{}) {
-				undefOpForType()
-				return
-			}
-
-			if !l.Equals(r) {
-				mismatch()
-				return
-			}
-
-			typ = types.Bool{}
-		default:
-			panic(
-				fmt.Sprintf(
-					"Not implemented binary operator to type check: '%s'.",
-					expr.Operator.Lexeme,
-				),
-			)
-		}
+		typ, err = c.inferBinaryExpr(expr)
 	case syntax.GroupingExpr:
 		typ, err = c.inferExpr(expr.Inner, valueIsUsed)
 	case syntax.VarExpr:
 		typ = c.Context.accessVarAt(expr.Name.Lexeme, c.Vars[expr])
 	case syntax.CallExpr:
-		var calleeType types.Type
-		calleeType, err = c.inferExpr(expr.Callee, true)
-		if err != nil {
-			return
-		}
-
-		switch calleeType := calleeType.(type) {
-		case types.Func:
-			for i, argument := range expr.Arguments {
-				var argType types.Type
-				argType, err = c.inferExpr(argument, true)
-
-				if !assignable(calleeType.ParamsType[i], argType) {
-					c.reportAt(
-						fmt.Sprintf(
-							"Cannot pass argument of type %s where %s is expected.",
-							argType, calleeType.ParamsType[i],
-						),
-						expr.Location(),
-					)
-					err = &typeError{}
-				}
-			}
-
-			if calleeType.ReturnType == nil && valueIsUsed {
-				c.reportAt(
-					fmt.Sprintf(
-						"The called function has no return, so the call cannot be used as"+
-							" a value.",
-					),
-					expr.Callee.Location(),
-				)
-				err = &typeError{}
-			}
-
-			typ = calleeType.ReturnType
-		default:
-			c.reportAt(
-				fmt.Sprintf(
-					"Cannot call expression that evaluates to a %s.", calleeType,
-				),
-				expr.Callee.Location(),
-			)
-			err = &typeError{}
-		}
+		typ, err = c.inferCallExpr(expr, valueIsUsed)
 	case syntax.FuncExpr:
-		returnType := c.elaborateType(expr.ReturnType)
-		paramsType := make([]types.Type, len(expr.Parameters))
-
-		ctx := newContext(c.Context)
-
-		for i, param := range expr.Parameters {
-			paramsType[i] = c.elaborateType(param.Type)
-			ctx.defineVar(param.Name.Lexeme, paramsType[i])
-		}
-
-		c.checkBlock(expr.Body, ctx)
-
-		typ = types.NewFunc(paramsType, returnType)
+		typ, err = c.inferFuncExpr(expr)
 	default:
 		panic("Not implemented expression kind to type check.")
 	}
