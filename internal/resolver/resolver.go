@@ -293,7 +293,10 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 			r.InsideLoop = wereInsideLoop
 		}()
 
-		err = r.resolveVar(stmt.Start, stmt.Var)
+		r.beginScope()
+		defer r.endScope()
+
+		err = r.resolveExpr(stmt.Start)
 
 		e := r.resolveExpr(stmt.Limit)
 		if err == nil {
@@ -305,6 +308,10 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 			err = e
 		}
 
+		r.defineVar(stmt.Var.Lexeme)
+
+		r.beginScope()
+		defer r.endScope()
 		e = r.resolveAll(stmt.Block)
 		if err == nil {
 			err = e
