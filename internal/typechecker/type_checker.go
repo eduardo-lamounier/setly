@@ -416,6 +416,8 @@ func (c *checker) checkForNumStmt(stmt syntax.ForNumStmt) (err *typeError) {
 		return
 	}
 
+	c.Context.defineVar(stmt.Var.Lexeme, types.Number{})
+
 	e = c.checkBlock(stmt.Block, newContext(c.Context))
 	if err == nil {
 		err = e
