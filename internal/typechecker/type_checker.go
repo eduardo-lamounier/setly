@@ -387,12 +387,16 @@ func (c *checker) checkForNumStmt(stmt syntax.ForNumStmt) (err *typeError) {
 		err = &typeError{}
 	}
 
+	prev := c.Context
+
+	c.Context = newContext(c.Context)
+	defer func() { c.Context = prev }()
+
 	var startType types.Type
 	startType, err = c.inferExpr(stmt.Start, true)
 
 	if !startType.Equals(types.Number{}) {
 		reportInvalidValueType("start", startType, stmt.Start.Location())
-		return
 	}
 
 	limitType, e := c.inferExpr(stmt.Limit, true)
@@ -402,7 +406,6 @@ func (c *checker) checkForNumStmt(stmt syntax.ForNumStmt) (err *typeError) {
 
 	if !limitType.Equals(types.Number{}) {
 		reportInvalidValueType("limit", limitType, stmt.Limit.Location())
-		return
 	}
 
 	var stepType types.Type
@@ -413,7 +416,6 @@ func (c *checker) checkForNumStmt(stmt syntax.ForNumStmt) (err *typeError) {
 
 	if !stepType.Equals(types.Number{}) {
 		reportInvalidValueType("step", stepType, stmt.Step.Location())
-		return
 	}
 
 	c.Context.defineVar(stmt.Var.Lexeme, types.Number{})
