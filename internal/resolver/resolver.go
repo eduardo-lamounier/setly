@@ -165,10 +165,15 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 		r.resolveExpr(stmt.Expr)
 	case syntax.IfStmt:
 		r.resolveExpr(stmt.Condition)
+
+		r.beginScope()
 		r.resolveAll(stmt.ThenBranch)
+		r.endScope()
 
 		if stmt.ElseBranch != nil {
+			r.beginScope()
 			r.resolveAll(stmt.ElseBranch)
+			r.endScope()
 		}
 	case syntax.WhileStmt:
 		wereInsideLoop := r.InsideLoop
