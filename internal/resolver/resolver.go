@@ -188,10 +188,17 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 			r.InsideLoop = wereInsideLoop
 		}()
 
-		err = r.resolveLocal(stmt.Start, stmt.Var)
+		r.beginScope()
+		defer r.endScope()
+
+		r.resolveExpr(stmt.Start)
 		r.resolveExpr(stmt.Limit)
 		r.resolveExpr(stmt.Step)
 
+		r.define(stmt.Var)
+
+		r.beginScope()
+		defer r.endScope()
 		r.resolveAll(stmt.Block)
 	case syntax.PrintStmt:
 		r.resolveExpr(stmt.Expr)
