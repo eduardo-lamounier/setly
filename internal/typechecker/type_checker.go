@@ -298,6 +298,132 @@ func assignable(varType types.Type, valueType types.Type) bool {
 	}
 }
 
+func (c *checker) checkVarStmt(stmt syntax.VarStmt) (err *typeError) {
+	typ := c.elaborateType(stmt.Type)
+
+	define := func() {
+		c.Context.defineVar(stmt.Name.Lexeme, typ)
+	}
+
+	// Just like in the resolver, a function must be able to refer to itself,
+	// but a variable must not:
+	switch typ.(type) {
+	case types.Func:
+		define()
+	default:
+		defer define()
+	}
+
+	if stmt.Initializer == nil {
+		if !assignable(typ, types.Nil{}) {
+			c.reportAt(
+				fmt.Sprintf(
+					"'%s' (of type %s) cannot be left uninitialized because it can't "+
+						"be nil.",
+					stmt.Name.Lexeme, typ,
+				),
+				stmt.Name.Location(),
+			)
+		}
+		return
+	}
+
+	var got types.Type
+	got, err = c.inferExpr(stmt.Initializer, true)
+	if err != nil {
+		return
+	}
+
+	if !assignable(typ, got) {
+		c.reportAt(
+			fmt.Sprintf(
+				"Cannot initialize '%s' (of type %s) with value of type %s.",
+				stmt.Name.Lexeme, typ, got,
+			),
+			stmt.Initializer.Location(),
+		)
+		err = &typeError{}
+		return
+	}
+
+	return
+}
+
+func (c *checker) checkAssignStmt(stmt syntax.AssignStmt) (err *typeError) {
+	typ := c.Context.accessVarAt(stmt.Name.Lexeme, c.Vars[stmt])
+
+	var got types.Type
+	got, err = c.inferExpr(stmt.Value, true)
+
+	if !assignable(typ, got) {
+		c.reportAt(
+			fmt.Sprintf(
+				"Cannot assign value of type %s to '%s' (of type %s).",
+				got, stmt.Name.Lexeme, typ,
+			),
+			stmt.Value.Location(),
+		)
+		err = &typeError{}
+		return
+	}
+
+	return
+}
+
+func (c *checker) checkForNumStmt(stmt syntax.ForNumStmt) (err *typeError) {
+	// Helper function to report type errors for start, limit and step values.
+	reportInvalidValueType := func(
+		valueName string,
+		typ types.Type,
+		loc syntax.Location,
+	) {
+		c.reportAt(
+			fmt.Sprintf(
+				"Expected %s value to be a %s, but got value of type %s instead.",
+				valueName, types.Number{}, typ,
+			),
+			loc,
+		)
+		err = &typeError{}
+	}
+
+	var startType types.Type
+	startType, err = c.inferExpr(stmt.Start, true)
+
+	if !startType.Equals(types.Number{}) {
+		reportInvalidValueType("start", startType, stmt.Start.Location())
+		return
+	}
+
+	limitType, e := c.inferExpr(stmt.Limit, true)
+	if err == nil {
+		err = e
+	}
+
+	if !limitType.Equals(types.Number{}) {
+		reportInvalidValueType("limit", limitType, stmt.Limit.Location())
+		return
+	}
+
+	var stepType types.Type
+	stepType, e = c.inferExpr(stmt.Step, true)
+	if err == nil {
+		err = e
+	}
+
+	if !stepType.Equals(types.Number{}) {
+		reportInvalidValueType("step", stepType, stmt.Step.Location())
+		return
+	}
+
+	e = c.checkBlock(stmt.Block, newContext(c.Context))
+	if err == nil {
+		err = e
+	}
+
+	return
+}
+
 func (c *checker) checkStmt(stmt syntax.Stmt) (err *typeError) {
 	switch stmt := stmt.(type) {
 	case syntax.ExprStmt:
@@ -305,69 +431,9 @@ func (c *checker) checkStmt(stmt syntax.Stmt) (err *typeError) {
 	case syntax.PrintStmt:
 		_, err = c.inferExpr(stmt.Expr, true)
 	case syntax.VarStmt:
-		typ := c.elaborateType(stmt.Type)
-
-		define := func() {
-			c.Context.defineVar(stmt.Name.Lexeme, typ)
-		}
-
-		// Just like in the resolver, a function must be able to refer to itself,
-		// but a variable must not:
-		switch typ.(type) {
-		case types.Func:
-			define()
-		default:
-			defer define()
-		}
-
-		if stmt.Initializer == nil {
-			if !assignable(typ, types.Nil{}) {
-				c.reportAt(
-					fmt.Sprintf(
-						"'%s' (of type %s) cannot be left uninitialized because it can't "+
-							"be nil.",
-						stmt.Name.Lexeme, typ,
-					),
-					stmt.Name.Location(),
-				)
-			}
-			break
-		}
-
-		var got types.Type
-		got, err = c.inferExpr(stmt.Initializer, true)
-		if err != nil {
-			return
-		}
-
-		if !assignable(typ, got) {
-			c.reportAt(
-				fmt.Sprintf(
-					"Cannot initialize '%s' (of type %s) with value of type %s.",
-					stmt.Name.Lexeme, typ, got,
-				),
-				stmt.Initializer.Location(),
-			)
-			err = &typeError{}
-			return
-		}
+		err = c.checkVarStmt(stmt)
 	case syntax.AssignStmt:
-		typ := c.Context.accessVarAt(stmt.Name.Lexeme, c.Vars[stmt])
-
-		var got types.Type
-		got, err = c.inferExpr(stmt.Value, true)
-
-		if !assignable(typ, got) {
-			c.reportAt(
-				fmt.Sprintf(
-					"Cannot assign value of type %s to '%s' (of type %s).",
-					got, stmt.Name.Lexeme, typ,
-				),
-				stmt.Value.Location(),
-			)
-			err = &typeError{}
-			return
-		}
+		err = c.checkAssignStmt(stmt)
 	case syntax.BlockStmt:
 		err = c.checkBlock(stmt.Stmts, newContext(c.Context))
 	case syntax.IfStmt:
@@ -390,60 +456,7 @@ func (c *checker) checkStmt(stmt syntax.Stmt) (err *typeError) {
 			err = e
 		}
 	case syntax.ForNumStmt:
-		var startType types.Type
-		startType, err = c.inferExpr(stmt.Start, true)
-
-		if !startType.Equals(types.Number{}) {
-			c.reportAt(
-				fmt.Sprintf(
-					"Expected start value to be a %s, but got value of type %s instead.",
-					types.Number{}, startType,
-				),
-				stmt.Start.Location(),
-			)
-			err = &typeError{}
-			return
-		}
-
-		limitType, e := c.inferExpr(stmt.Limit, true)
-		if err == nil {
-			err = e
-		}
-
-		if !limitType.Equals(types.Number{}) {
-			c.reportAt(
-				fmt.Sprintf(
-					"Expected limit value to be a %s, but got value of type %s instead.",
-					types.Number{}, limitType,
-				),
-				stmt.Limit.Location(),
-			)
-			err = &typeError{}
-			return
-		}
-
-		var stepType types.Type
-		stepType, e = c.inferExpr(stmt.Step, true)
-		if err == nil {
-			err = e
-		}
-
-		if !stepType.Equals(types.Number{}) {
-			c.reportAt(
-				fmt.Sprintf(
-					"Expected step value to be a %s, but got value of type %s instead.",
-					types.Number{}, stepType,
-				),
-				stmt.Step.Location(),
-			)
-			err = &typeError{}
-			return
-		}
-
-		e = c.checkBlock(stmt.Block, newContext(c.Context))
-		if err == nil {
-			err = e
-		}
+		err = c.checkForNumStmt(stmt)
 	case syntax.ReturnStmt:
 		// TODO: Check for the right return type. Since the resolver emitted
 		// no errors, we can be sure any return statement is inside a function.
