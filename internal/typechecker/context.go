@@ -74,7 +74,7 @@ func (c context) accessVar(name string) types.Type {
 		return typ
 	}
 
-	panic(fmt.Sprintf("Undefined '%s'.", name))
+	panic(fmt.Sprintf("Undefined type for '%s'.", name))
 }
 
 func (c context) accessVarAt(name string, distance int) types.Type {
