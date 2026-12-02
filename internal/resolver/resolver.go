@@ -214,6 +214,8 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 			return
 		}
 
+		// TODO: Check for the right amount of returned values inside a function.
+
 		r.resolveExpr(stmt.Value)
 	case syntax.BreakStmt:
 		if !r.InsideLoop {
