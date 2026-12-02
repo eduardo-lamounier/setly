@@ -222,7 +222,12 @@ func (c *checker) inferFuncExpr(
 		ctx.defineVar(param.Name.Lexeme, paramsType[i])
 	}
 
-	c.checkBlock(expr.Body, ctx)
+	var ret types.Type
+	if expr.ReturnType != nil {
+		ret = c.elaborateType(expr.ReturnType)
+	}
+
+	c.checkBlock(expr.Body, ret, ctx)
 
 	typ = types.NewFunc(paramsType, returnType)
 	return
@@ -258,7 +263,7 @@ func (c *checker) inferExpr(
 }
 
 func (c *checker) checkBlock(
-	stmts []syntax.Stmt, ctx *context,
+	stmts []syntax.Stmt, ret types.Type, ctx *context,
 ) (err *typeError) {
 	prev := c.Context
 
@@ -266,7 +271,7 @@ func (c *checker) checkBlock(
 	defer func() { c.Context = prev }()
 
 	for _, stmt := range stmts {
-		if e := c.checkStmt(stmt); err == nil {
+		if e := c.checkStmt(stmt, ret); err == nil {
 			err = e
 		}
 	}
@@ -370,7 +375,9 @@ func (c *checker) checkAssignStmt(stmt syntax.AssignStmt) (err *typeError) {
 	return
 }
 
-func (c *checker) checkForNumStmt(stmt syntax.ForNumStmt) (err *typeError) {
+func (c *checker) checkForNumStmt(
+	stmt syntax.ForNumStmt, ret types.Type,
+) (err *typeError) {
 	// Helper function to report type errors for start, limit and step values.
 	reportInvalidValueType := func(
 		valueName string,
@@ -420,7 +427,7 @@ func (c *checker) checkForNumStmt(stmt syntax.ForNumStmt) (err *typeError) {
 
 	c.Context.defineVar(stmt.Var.Lexeme, types.Number{})
 
-	e = c.checkBlock(stmt.Block, newContext(c.Context))
+	e = c.checkBlock(stmt.Block, ret, newContext(c.Context))
 	if err == nil {
 		err = e
 	}
@@ -428,7 +435,10 @@ func (c *checker) checkForNumStmt(stmt syntax.ForNumStmt) (err *typeError) {
 	return
 }
 
-func (c *checker) checkStmt(stmt syntax.Stmt) (err *typeError) {
+// 'ret' is the expected type for a value that could be returned in this
+// statement.
+// If this statement shouldn't return anything, 'ret' should be [nil].
+func (c *checker) checkStmt(stmt syntax.Stmt, ret types.Type) (err *typeError) {
 	switch stmt := stmt.(type) {
 	case syntax.ExprStmt:
 		_, err = c.inferExpr(stmt.Expr, false)
@@ -439,32 +449,48 @@ func (c *checker) checkStmt(stmt syntax.Stmt) (err *typeError) {
 	case syntax.AssignStmt:
 		err = c.checkAssignStmt(stmt)
 	case syntax.BlockStmt:
-		err = c.checkBlock(stmt.Stmts, newContext(c.Context))
+		err = c.checkBlock(stmt.Stmts, ret, newContext(c.Context))
 	case syntax.IfStmt:
 		_, err = c.inferExpr(stmt.Condition, true)
 
-		e := c.checkBlock(stmt.ThenBranch, newContext(c.Context))
+		e := c.checkBlock(stmt.ThenBranch, ret, newContext(c.Context))
 		if err == nil {
 			err = e
 		}
 
-		e = c.checkBlock(stmt.ElseBranch, newContext(c.Context))
+		e = c.checkBlock(stmt.ElseBranch, ret, newContext(c.Context))
 		if err == nil {
 			err = e
 		}
 	case syntax.WhileStmt:
 		_, err = c.inferExpr(stmt.Condition, true)
 
-		e := c.checkBlock(stmt.Block, newContext(c.Context))
+		e := c.checkBlock(stmt.Block, ret, newContext(c.Context))
 		if err == nil {
 			err = e
 		}
 	case syntax.ForNumStmt:
-		err = c.checkForNumStmt(stmt)
+		err = c.checkForNumStmt(stmt, ret)
 	case syntax.ReturnStmt:
-		// TODO: Check for the right return type. Since the resolver emitted
-		// no errors, we can be sure any return statement is inside a function.
-		_, err = c.inferExpr(stmt.Value, true)
+		// Since the resolver emitted no errors, we can be sure that:
+		// - any return statement is inside a function;
+		// - any return statement has the right amount of values.
+
+		var typ types.Type
+		typ, err = c.inferExpr(stmt.Value, true)
+
+		if !assignable(ret, typ) {
+			c.reportAt(
+				fmt.Sprintf(
+					"Cannot use value of type %s as %s in return statement.",
+					typ, ret,
+				),
+				stmt.Value.Location(),
+			)
+			err = &typeError{}
+			return
+		}
+
 	case syntax.ContinueStmt, syntax.BreakStmt:
 	case syntax.TypeStmt:
 		c.Context.defineType(stmt.Name.Lexeme, c.elaborateType(stmt.Value))
@@ -489,7 +515,7 @@ func Check(
 	}
 
 	for _, stmt := range stmts {
-		_ = c.checkStmt(stmt)
+		_ = c.checkStmt(stmt, nil)
 	}
 
 	return c.HadError, c.Diagnostics
