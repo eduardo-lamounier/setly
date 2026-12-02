@@ -258,14 +258,19 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 		err = r.resolveExpr(stmt.Expr)
 	case syntax.IfStmt:
 		err = r.resolveExpr(stmt.Condition)
+
+		r.beginScope()
 		e := r.resolveAll(stmt.ThenBranch)
+		r.endScope()
 
 		if err == nil {
 			err = e
 		}
 
 		if stmt.ElseBranch != nil {
+			r.beginScope()
 			e := r.resolveAll(stmt.ElseBranch)
+			r.endScope()
 
 			if err == nil {
 				err = e
@@ -324,6 +329,8 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 			err = &resolvingError{}
 			return
 		}
+
+		// TODO: Check for the right amount of returned values inside a function.
 
 		err = r.resolveExpr(stmt.Value)
 	case syntax.BreakStmt:

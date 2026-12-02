@@ -243,7 +243,7 @@ func (i *interpreter) execute(
 		// Returns early if no expr was passed:
 		if stmt.Expr == nil {
 			fmt.Println()
-			return nil, nil
+			return nil, normalCompletion{}
 		}
 
 		value, err := i.evaluate(stmt.Expr)
@@ -336,7 +336,7 @@ func (i *interpreter) execute(
 
 			switch compl.(type) {
 			case breakCompletion:
-				return nil, nil
+				return nil, normalCompletion{}
 			case returnCompletion:
 				return nil, compl
 			}
@@ -389,7 +389,7 @@ func (i *interpreter) execute(
 
 			switch compl.(type) {
 			case breakCompletion:
-				return nil, nil
+				return nil, normalCompletion{}
 			case returnCompletion:
 				return nil, compl
 			}
