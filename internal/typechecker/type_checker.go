@@ -1,0 +1,522 @@
+// Package typechecker Checks whether the operations and values used in the
+// generated AST are coherent with the language's type system.
+package typechecker
+
+import (
+	"fmt"
+	"slices"
+
+	"github.com/eduardo-lamounier/setly/internal/diagnostics"
+	"github.com/eduardo-lamounier/setly/internal/syntax"
+	"github.com/eduardo-lamounier/setly/internal/types"
+)
+
+type checker struct {
+	Source  string
+	Context *context
+	Vars    map[any]int
+	Types   map[syntax.TypeExpr]int
+
+	HadError    bool
+	Diagnostics []diagnostics.Diagnostic
+}
+
+func (c *checker) reportAt(message string, loc syntax.Location) {
+	c.Diagnostics = append(
+		c.Diagnostics,
+		diagnostics.New(message, loc, c.Source),
+	)
+	c.HadError = true
+}
+
+type typeError struct{}
+
+// Converts a [syntax.TypeExpr] type representation to a [types.Type] type
+// representation.
+func (c checker) elaborateType(typeExpr syntax.TypeExpr) (typ types.Type) {
+	switch typeExpr := typeExpr.(type) {
+	case syntax.NamedTypeExpr:
+		typ = c.Context.accessTypeAt(typeExpr.Name.Lexeme, c.Types[typeExpr])
+	case syntax.UnionTypeExpr:
+		unionTypes := make([]types.Type, len(typeExpr.Types))
+		for i, unionTypeExpr := range typeExpr.Types {
+			unionTypes[i] = c.elaborateType(unionTypeExpr)
+		}
+
+		typ = types.NewUnion(unionTypes...)
+	case syntax.FuncTypeExpr:
+		params := make([]types.Type, len(typeExpr.ParamsType))
+		for i, paramTypeExpr := range typeExpr.ParamsType {
+			params[i] = c.elaborateType(paramTypeExpr)
+		}
+
+		var ret types.Type
+		if typeExpr.ReturnType != nil {
+			ret = c.elaborateType(typeExpr.ReturnType)
+		}
+
+		typ = types.NewFunc(params, ret)
+	}
+
+	return
+}
+
+func (c *checker) inferBinaryExpr(
+	expr syntax.BinaryExpr,
+) (typ types.Type, err *typeError) {
+	var l types.Type
+	l, err = c.inferExpr(expr.Left, true)
+	if err != nil {
+		return
+	}
+
+	var r types.Type
+	r, err = c.inferExpr(expr.Right, true)
+	if err != nil {
+		return
+	}
+
+	typ = l
+
+	undefOpForType := func() {
+		c.reportAt(
+			fmt.Sprintf(
+				"Operator '%s' not defined for %s.", expr.Operator.Lexeme, l,
+			),
+			expr.Left.Location(),
+		)
+		err = &typeError{}
+	}
+
+	mismatch := func() {
+		c.reportAt(
+			fmt.Sprintf(
+				"Type mismatch (%s and %s) for operator '%s'.",
+				l, r, expr.Operator.Lexeme,
+			),
+			expr.Right.Location(),
+		)
+		err = &typeError{}
+	}
+
+	switch expr.Operator.Kind {
+	case syntax.TokenOr, syntax.TokenAnd:
+		if !l.Equals(r) {
+			typ = types.NewUnion(l, r)
+		}
+	case syntax.TokenPlus,
+		syntax.TokenMinus,
+		syntax.TokenStar,
+		syntax.TokenSlash:
+
+		if !l.Equals(types.Number{}) && !l.Equals(types.String{}) {
+			undefOpForType()
+			return
+		}
+
+		if !l.Equals(r) {
+			mismatch()
+			return
+		}
+	case syntax.TokenEqualEqual,
+		syntax.TokenTildeEqual:
+
+		if !l.Equals(r) {
+			mismatch()
+			return
+		}
+
+		typ = types.Bool{}
+	case syntax.TokenGreater,
+		syntax.TokenLess,
+		syntax.TokenGreaterEqual,
+		syntax.TokenLessEqual:
+
+		if !l.Equals(types.Number{}) && !l.Equals(types.String{}) {
+			undefOpForType()
+			return
+		}
+
+		if !l.Equals(r) {
+			mismatch()
+			return
+		}
+
+		typ = types.Bool{}
+	default:
+		panic(
+			fmt.Sprintf(
+				"Not implemented binary operator to type check: '%s'.",
+				expr.Operator.Lexeme,
+			),
+		)
+	}
+
+	return
+}
+
+func (c *checker) inferCallExpr(
+	expr syntax.CallExpr, valueIsUsed bool,
+) (typ types.Type, err *typeError) {
+	var calleeType types.Type
+	calleeType, err = c.inferExpr(expr.Callee, true)
+	if err != nil {
+		return
+	}
+
+	switch calleeType := calleeType.(type) {
+	case types.Func:
+		for i, argument := range expr.Arguments {
+			var argType types.Type
+			argType, err = c.inferExpr(argument, true)
+
+			if assignable(calleeType.ParamsType[i], argType) {
+				continue
+			}
+
+			c.reportAt(
+				fmt.Sprintf(
+					"Cannot pass argument of type %s where %s is expected.",
+					argType, calleeType.ParamsType[i],
+				),
+				expr.Location(),
+			)
+			err = &typeError{}
+		}
+
+		if calleeType.ReturnType == nil && valueIsUsed {
+			c.reportAt(
+				fmt.Sprintf(
+					"The called function has no return, so the call cannot be used as"+
+						" a value.",
+				),
+				expr.Callee.Location(),
+			)
+			err = &typeError{}
+		}
+
+		typ = calleeType.ReturnType
+	default:
+		c.reportAt(
+			fmt.Sprintf(
+				"Cannot call expression that evaluates to a %s.", calleeType,
+			),
+			expr.Callee.Location(),
+		)
+		err = &typeError{}
+	}
+
+	return
+}
+
+func (c *checker) inferFuncExpr(
+	expr syntax.FuncExpr,
+) (typ types.Type, err *typeError) {
+	returnType := c.elaborateType(expr.ReturnType)
+	paramsType := make([]types.Type, len(expr.Parameters))
+
+	ctx := newContext(c.Context)
+
+	for i, param := range expr.Parameters {
+		paramsType[i] = c.elaborateType(param.Type)
+		ctx.defineVar(param.Name.Lexeme, paramsType[i])
+	}
+
+	var ret types.Type
+	if expr.ReturnType != nil {
+		ret = c.elaborateType(expr.ReturnType)
+	}
+
+	c.checkBlock(expr.Body, ret, ctx)
+
+	typ = types.NewFunc(paramsType, returnType)
+	return
+}
+
+func (c *checker) inferExpr(
+	expr syntax.Expr, valueIsUsed bool,
+) (typ types.Type, err *typeError) {
+	switch expr := expr.(type) {
+	case syntax.LiteralExpr:
+		typ = types.FromLiteral(expr.Value())
+	case syntax.UnaryExpr:
+		typ, err = c.inferExpr(expr.Operand, true)
+
+		if expr.Operator.Kind == syntax.TokenNot {
+			typ = types.Bool{}
+		}
+	case syntax.BinaryExpr:
+		typ, err = c.inferBinaryExpr(expr)
+	case syntax.GroupingExpr:
+		typ, err = c.inferExpr(expr.Inner, valueIsUsed)
+	case syntax.VarExpr:
+		typ = c.Context.accessVarAt(expr.Name.Lexeme, c.Vars[expr])
+	case syntax.CallExpr:
+		typ, err = c.inferCallExpr(expr, valueIsUsed)
+	case syntax.FuncExpr:
+		typ, err = c.inferFuncExpr(expr)
+	default:
+		panic("Not implemented expression kind to type check.")
+	}
+
+	return
+}
+
+func (c *checker) checkBlock(
+	stmts []syntax.Stmt, ret types.Type, ctx *context,
+) (err *typeError) {
+	prev := c.Context
+
+	c.Context = ctx
+	defer func() { c.Context = prev }()
+
+	for _, stmt := range stmts {
+		if e := c.checkStmt(stmt, ret); err == nil {
+			err = e
+		}
+	}
+
+	return
+}
+
+func assignable(varType types.Type, valueType types.Type) bool {
+	switch varType := varType.(type) {
+	case types.Union:
+		switch valueType := valueType.(type) {
+		case types.Union:
+			for _, typ := range valueType.Types {
+				if !slices.ContainsFunc(varType.Types, func(t types.Type) bool {
+					return t.Equals(typ)
+				}) {
+					return false
+				}
+			}
+
+			return true
+		default:
+			return slices.ContainsFunc(varType.Types, func(t types.Type) bool {
+				return t.Equals(valueType)
+			})
+		}
+	default:
+		return varType.Equals(valueType)
+	}
+}
+
+func (c *checker) checkVarStmt(stmt syntax.VarStmt) (err *typeError) {
+	typ := c.elaborateType(stmt.Type)
+
+	define := func() {
+		c.Context.defineVar(stmt.Name.Lexeme, typ)
+	}
+
+	// Just like in the resolver, a function must be able to refer to itself,
+	// but a variable must not:
+	switch typ.(type) {
+	case types.Func:
+		define()
+	default:
+		defer define()
+	}
+
+	if stmt.Initializer == nil {
+		if !assignable(typ, types.Nil{}) {
+			c.reportAt(
+				fmt.Sprintf(
+					"'%s' (of type %s) cannot be left uninitialized because it can't "+
+						"be nil.",
+					stmt.Name.Lexeme, typ,
+				),
+				stmt.Name.Location(),
+			)
+		}
+		return
+	}
+
+	var got types.Type
+	got, err = c.inferExpr(stmt.Initializer, true)
+	if err != nil {
+		return
+	}
+
+	if !assignable(typ, got) {
+		c.reportAt(
+			fmt.Sprintf(
+				"Cannot initialize '%s' (of type %s) with value of type %s.",
+				stmt.Name.Lexeme, typ, got,
+			),
+			stmt.Initializer.Location(),
+		)
+		err = &typeError{}
+		return
+	}
+
+	return
+}
+
+func (c *checker) checkAssignStmt(stmt syntax.AssignStmt) (err *typeError) {
+	typ := c.Context.accessVarAt(stmt.Name.Lexeme, c.Vars[stmt])
+
+	var got types.Type
+	got, err = c.inferExpr(stmt.Value, true)
+
+	if !assignable(typ, got) {
+		c.reportAt(
+			fmt.Sprintf(
+				"Cannot assign value of type %s to '%s' (of type %s).",
+				got, stmt.Name.Lexeme, typ,
+			),
+			stmt.Value.Location(),
+		)
+		err = &typeError{}
+		return
+	}
+
+	return
+}
+
+func (c *checker) checkForNumStmt(
+	stmt syntax.ForNumStmt, ret types.Type,
+) (err *typeError) {
+	// Helper function to report type errors for start, limit and step values.
+	reportInvalidValueType := func(
+		valueName string,
+		typ types.Type,
+		loc syntax.Location,
+	) {
+		c.reportAt(
+			fmt.Sprintf(
+				"Expected %s value to be a %s, but got value of type %s instead.",
+				valueName, types.Number{}, typ,
+			),
+			loc,
+		)
+		err = &typeError{}
+	}
+
+	prev := c.Context
+
+	c.Context = newContext(c.Context)
+	defer func() { c.Context = prev }()
+
+	var startType types.Type
+	startType, err = c.inferExpr(stmt.Start, true)
+
+	if !startType.Equals(types.Number{}) {
+		reportInvalidValueType("start", startType, stmt.Start.Location())
+	}
+
+	limitType, e := c.inferExpr(stmt.Limit, true)
+	if err == nil {
+		err = e
+	}
+
+	if !limitType.Equals(types.Number{}) {
+		reportInvalidValueType("limit", limitType, stmt.Limit.Location())
+	}
+
+	var stepType types.Type
+	stepType, e = c.inferExpr(stmt.Step, true)
+	if err == nil {
+		err = e
+	}
+
+	if !stepType.Equals(types.Number{}) {
+		reportInvalidValueType("step", stepType, stmt.Step.Location())
+	}
+
+	c.Context.defineVar(stmt.Var.Lexeme, types.Number{})
+
+	e = c.checkBlock(stmt.Block, ret, newContext(c.Context))
+	if err == nil {
+		err = e
+	}
+
+	return
+}
+
+// 'ret' is the expected type for a value that could be returned in this
+// statement.
+// If this statement shouldn't return anything, 'ret' should be [nil].
+func (c *checker) checkStmt(stmt syntax.Stmt, ret types.Type) (err *typeError) {
+	switch stmt := stmt.(type) {
+	case syntax.ExprStmt:
+		_, err = c.inferExpr(stmt.Expr, false)
+	case syntax.PrintStmt:
+		_, err = c.inferExpr(stmt.Expr, true)
+	case syntax.VarStmt:
+		err = c.checkVarStmt(stmt)
+	case syntax.AssignStmt:
+		err = c.checkAssignStmt(stmt)
+	case syntax.BlockStmt:
+		err = c.checkBlock(stmt.Stmts, ret, newContext(c.Context))
+	case syntax.IfStmt:
+		_, err = c.inferExpr(stmt.Condition, true)
+
+		e := c.checkBlock(stmt.ThenBranch, ret, newContext(c.Context))
+		if err == nil {
+			err = e
+		}
+
+		e = c.checkBlock(stmt.ElseBranch, ret, newContext(c.Context))
+		if err == nil {
+			err = e
+		}
+	case syntax.WhileStmt:
+		_, err = c.inferExpr(stmt.Condition, true)
+
+		e := c.checkBlock(stmt.Block, ret, newContext(c.Context))
+		if err == nil {
+			err = e
+		}
+	case syntax.ForNumStmt:
+		err = c.checkForNumStmt(stmt, ret)
+	case syntax.ReturnStmt:
+		// Since the resolver emitted no errors, we can be sure that:
+		// - any return statement is inside a function;
+		// - any return statement has the right amount of values.
+
+		var typ types.Type
+		typ, err = c.inferExpr(stmt.Value, true)
+
+		if !assignable(ret, typ) {
+			c.reportAt(
+				fmt.Sprintf(
+					"Cannot use value of type %s as %s in return statement.",
+					typ, ret,
+				),
+				stmt.Value.Location(),
+			)
+			err = &typeError{}
+			return
+		}
+
+	case syntax.ContinueStmt, syntax.BreakStmt:
+	case syntax.TypeStmt:
+		c.Context.defineType(stmt.Name.Lexeme, c.elaborateType(stmt.Value))
+	default:
+		panic("Not implemented statement kind to type check.")
+	}
+
+	return
+}
+
+func Check(
+	source string,
+	stmts []syntax.Stmt,
+	vars map[any]int,
+	types map[syntax.TypeExpr]int,
+) (bool, []diagnostics.Diagnostic) {
+	c := checker{
+		Source:  source,
+		Context: globalContext(),
+		Vars:    vars,
+		Types:   types,
+	}
+
+	for _, stmt := range stmts {
+		_ = c.checkStmt(stmt, nil)
+	}
+
+	return c.HadError, c.Diagnostics
+}

@@ -10,14 +10,27 @@ import (
 	"github.com/eduardo-lamounier/setly/internal/util/stack"
 )
 
+type scope struct {
+	Vars  map[string]struct{}
+	Types map[string]struct{}
+}
+
+func newScope() scope {
+	return scope{
+		Vars:  make(map[string]struct{}),
+		Types: make(map[string]struct{}),
+	}
+}
+
 type resolver struct {
 	Source string
-	Scopes stack.Stack[map[string]struct{}]
-	Locals map[any]int
+	Scopes stack.Stack[scope]
 
 	EnclosingFunc *funcInfo
 	InsideLoop    bool
 
+	Vars        map[any]int
+	Types       map[syntax.TypeExpr]int
 	HadError    bool
 	Diagnostics []diagnostics.Diagnostic
 }
@@ -41,33 +54,47 @@ func (r *resolver) reportAtToken(message string, tok syntax.Token) {
 }
 
 func (r *resolver) beginScope() {
-	r.Scopes.Push(make(map[string]struct{}))
+	r.Scopes.Push(newScope())
 }
 
 func (r *resolver) endScope() {
 	r.Scopes.Pop()
 }
 
-func (r *resolver) define(name syntax.Token) {
+func (r *resolver) defineVar(name string) {
 	if r.Scopes.Empty() {
 		panic(
 			fmt.Sprintf(
 				"No scope to define '%s'. Where is the global scope?",
-				name.Lexeme,
+				name,
 			),
 		)
 	}
 
 	scope := r.Scopes.Top()
-	scope[name.Lexeme] = struct{}{}
+	scope.Vars[name] = struct{}{}
 }
 
-func (r *resolver) resolveLocal(
+func (r *resolver) defineType(name string) {
+	if r.Scopes.Empty() {
+		panic(
+			fmt.Sprintf(
+				"No scope to define '%s'. Where is the global scope?",
+				name,
+			),
+		)
+	}
+
+	scope := r.Scopes.Top()
+	scope.Types[name] = struct{}{}
+}
+
+func (r *resolver) resolveVar(
 	astNode any, name syntax.Token,
 ) *resolvingError {
 	for i, scope := range r.Scopes.TopToBottom() {
-		if _, ok := scope[name.Lexeme]; ok {
-			r.Locals[astNode] = r.Scopes.Count() - i - 1
+		if _, ok := scope.Vars[name.Lexeme]; ok {
+			r.Vars[astNode] = r.Scopes.Count() - i - 1
 			return nil
 		}
 	}
@@ -80,14 +107,18 @@ func (r *resolver) resolveExpr(expr syntax.Expr) (err *resolvingError) {
 	switch expr := expr.(type) {
 	case syntax.LiteralExpr:
 	case syntax.VarExpr:
-		err = r.resolveLocal(expr, expr.Name)
+		err = r.resolveVar(expr, expr.Name)
 	case syntax.UnaryExpr:
-		r.resolveExpr(expr.Operand)
+		err = r.resolveExpr(expr.Operand)
 	case syntax.BinaryExpr:
-		r.resolveExpr(expr.Left)
-		r.resolveExpr(expr.Right)
+		err = r.resolveExpr(expr.Left)
+		e := r.resolveExpr(expr.Right)
+
+		if err == nil {
+			err = e
+		}
 	case syntax.GroupingExpr:
-		r.resolveExpr(expr.Inner)
+		err = r.resolveExpr(expr.Inner)
 	case syntax.FuncExpr:
 		r.beginScope()
 		prevEnclosingFunc := r.EnclosingFunc
@@ -117,16 +148,23 @@ func (r *resolver) resolveExpr(expr syntax.Expr) (err *resolvingError) {
 				break
 			}
 
-			r.define(param.Name)
+			r.defineVar(param.Name.Lexeme)
 			seenNames[param.Name.Lexeme] = struct{}{}
 		}
-		r.resolveAll(expr.Body)
+		e := r.resolveAll(expr.Body)
+
+		if err == nil {
+			err = e
+		}
 	case syntax.CallExpr:
 		// TODO: Handle wrong amount of passed arguments
-		r.resolveExpr(expr.Callee)
+		err = r.resolveExpr(expr.Callee)
 
 		for _, argument := range expr.Arguments {
-			r.resolveExpr(argument)
+			e := r.resolveExpr(argument)
+			if err == nil {
+				err = e
+			}
 		}
 	default:
 		panic("Not implemented expression kind to resolve.")
@@ -135,10 +173,56 @@ func (r *resolver) resolveExpr(expr syntax.Expr) (err *resolvingError) {
 	return
 }
 
-// TODO: Add return of a language's type in this method's signature.
-// TODO: Implement
-func (r *resolver) resolveType(typeExpr syntax.TypeExpr) (err *resolvingError) {
-	panic("Resolving of type expressions not implemented.")
+func (r *resolver) resolveType(
+	typeExpr syntax.TypeExpr, name syntax.Token,
+) *resolvingError {
+	for i, scope := range r.Scopes.TopToBottom() {
+		if _, ok := scope.Types[name.Lexeme]; ok {
+			r.Types[typeExpr] = r.Scopes.Count() - i - 1
+			return nil
+		}
+	}
+
+	r.reportAtToken(fmt.Sprintf("Undefined type '%s'.", name.Lexeme), name)
+	return &resolvingError{}
+}
+
+func (r *resolver) resolveTypeExpr(
+	typeExpr syntax.TypeExpr,
+) (err *resolvingError) {
+	switch typeExpr := typeExpr.(type) {
+	case syntax.NamedTypeExpr:
+		err = r.resolveType(typeExpr, typeExpr.Name)
+	case syntax.UnionTypeExpr:
+		for _, typ := range typeExpr.Types {
+			e := r.resolveTypeExpr(typ)
+
+			if err == nil {
+				err = e
+			}
+		}
+	case syntax.FuncTypeExpr:
+		for _, param := range typeExpr.ParamsType {
+			e := r.resolveTypeExpr(param)
+
+			if err == nil {
+				err = e
+			}
+		}
+
+		var e *resolvingError
+		if typeExpr.ReturnType != nil {
+			e = r.resolveTypeExpr(typeExpr.ReturnType)
+		}
+
+		if err == nil {
+			err = e
+		}
+	default:
+		panic("Not implemented type expression kind to resolve.")
+	}
+
+	return
 }
 
 func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
@@ -147,10 +231,10 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 		r.beginScope()
 		defer r.endScope()
 
-		r.resolveAll(stmt.Stmts)
+		err = r.resolveAll(stmt.Stmts)
 	case syntax.VarStmt:
 		if stmt.Initializer == nil {
-			r.define(stmt.Name)
+			r.defineVar(stmt.Name.Lexeme)
 			break
 		}
 
@@ -158,28 +242,45 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 		// so it is declared before resolving its body:
 		switch expr := stmt.Initializer.(type) {
 		case syntax.FuncExpr:
-			r.define(stmt.Name)
-			r.resolveExpr(expr)
+			r.defineVar(stmt.Name.Lexeme)
+			err = r.resolveExpr(expr)
 		default:
-			r.resolveExpr(expr)
-			r.define(stmt.Name)
+			err = r.resolveExpr(expr)
+			r.defineVar(stmt.Name.Lexeme)
+		}
+
+		e := r.resolveTypeExpr(stmt.Type)
+		if err == nil {
+			err = e
 		}
 	case syntax.AssignStmt:
-		r.resolveExpr(stmt.Value)
-		r.resolveLocal(stmt, stmt.Name)
+		err = r.resolveExpr(stmt.Value)
+		e := r.resolveVar(stmt, stmt.Name)
+
+		if err == nil {
+			err = e
+		}
 	case syntax.ExprStmt:
-		r.resolveExpr(stmt.Expr)
+		err = r.resolveExpr(stmt.Expr)
 	case syntax.IfStmt:
-		r.resolveExpr(stmt.Condition)
+		err = r.resolveExpr(stmt.Condition)
 
 		r.beginScope()
-		r.resolveAll(stmt.ThenBranch)
+		e := r.resolveAll(stmt.ThenBranch)
 		r.endScope()
+
+		if err == nil {
+			err = e
+		}
 
 		if stmt.ElseBranch != nil {
 			r.beginScope()
-			r.resolveAll(stmt.ElseBranch)
+			e := r.resolveAll(stmt.ElseBranch)
 			r.endScope()
+
+			if err == nil {
+				err = e
+			}
 		}
 	case syntax.WhileStmt:
 		wereInsideLoop := r.InsideLoop
@@ -189,8 +290,12 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 			r.InsideLoop = wereInsideLoop
 		}()
 
-		r.resolveExpr(stmt.Condition)
-		r.resolveAll(stmt.Block)
+		err = r.resolveExpr(stmt.Condition)
+		e := r.resolveAll(stmt.Block)
+
+		if err == nil {
+			err = e
+		}
 	case syntax.ForNumStmt:
 		wereInsideLoop := r.InsideLoop
 		r.InsideLoop = true
@@ -202,17 +307,28 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 		r.beginScope()
 		defer r.endScope()
 
-		r.resolveExpr(stmt.Start)
-		r.resolveExpr(stmt.Limit)
-		r.resolveExpr(stmt.Step)
+		err = r.resolveExpr(stmt.Start)
 
-		r.define(stmt.Var)
+		e := r.resolveExpr(stmt.Limit)
+		if err == nil {
+			err = e
+		}
+
+		e = r.resolveExpr(stmt.Step)
+		if err == nil {
+			err = e
+		}
+
+		r.defineVar(stmt.Var.Lexeme)
 
 		r.beginScope()
 		defer r.endScope()
-		r.resolveAll(stmt.Block)
+		e = r.resolveAll(stmt.Block)
+		if err == nil {
+			err = e
+		}
 	case syntax.PrintStmt:
-		r.resolveExpr(stmt.Expr)
+		err = r.resolveExpr(stmt.Expr)
 	case syntax.ReturnStmt:
 		if r.EnclosingFunc == nil {
 			r.reportAt("Can't return outside a function.", stmt.Location())
@@ -257,7 +373,8 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 			return
 		}
 	case syntax.TypeStmt:
-		// TODO: Resolve type declarations statements?
+		r.resolveTypeExpr(stmt.Value)
+		r.defineType(stmt.Name.Lexeme)
 	default:
 		panic("Not implemented statement kind to resolve.")
 	}
@@ -265,24 +382,37 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 	return
 }
 
-func (r *resolver) resolveAll(stmts []syntax.Stmt) {
+func (r *resolver) resolveAll(stmts []syntax.Stmt) (err *resolvingError) {
 	for _, stmt := range stmts {
-		r.resolveStmt(stmt)
+		e := r.resolveStmt(stmt)
+
+		if e != nil {
+			err = e
+		}
 	}
+
+	return
 }
 
 func Resolve(source string, stmts []syntax.Stmt) (
-	locals map[any]int,
+	vars map[any]int,
+	types map[syntax.TypeExpr]int,
 	hadError bool,
 	ds []diagnostics.Diagnostic,
 ) {
-	global := make(map[string]struct{})
+	global := newScope()
 	r := resolver{
 		Source: source,
 		Scopes: stack.New(global),
-		Locals: make(map[any]int),
+		Vars:   make(map[any]int),
+		Types:  make(map[syntax.TypeExpr]int),
 	}
 
-	r.resolveAll(stmts)
-	return r.Locals, r.HadError, r.Diagnostics
+	r.defineType("number")
+	r.defineType("string")
+	r.defineType("bool")
+	r.defineType("nil")
+
+	_ = r.resolveAll(stmts)
+	return r.Vars, r.Types, r.HadError, r.Diagnostics
 }

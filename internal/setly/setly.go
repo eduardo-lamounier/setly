@@ -9,6 +9,7 @@ import (
 	"github.com/eduardo-lamounier/setly/internal/lexer"
 	"github.com/eduardo-lamounier/setly/internal/parser"
 	"github.com/eduardo-lamounier/setly/internal/resolver"
+	"github.com/eduardo-lamounier/setly/internal/typechecker"
 )
 
 const errorMessage = "errors were found in the source code"
@@ -28,14 +29,21 @@ func Run(source string, opts interpreter.Options) error {
 		return fmt.Errorf(errorMessage)
 	}
 
-	locals, hadError, ds := resolver.Resolve(source, stmts)
+	vars, types, hadError, ds := resolver.Resolve(source, stmts)
+
+	if hadError {
+		reportAll(ds)
+		return fmt.Errorf("errors were found in the source code")
+	}
+
+	hadError, ds = typechecker.Check(source, stmts, vars, types)
 
 	if hadError {
 		reportAll(ds)
 		return fmt.Errorf(errorMessage)
 	}
 
-	if err := interpreter.Interpret(stmts, locals, opts); err != nil {
+	if err := interpreter.Interpret(stmts, vars, opts); err != nil {
 		return err
 	}
 
