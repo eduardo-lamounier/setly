@@ -216,7 +216,7 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 
 		// TODO: Check for the right amount of returned values inside a function.
 
-		r.resolveExpr(stmt.Value)
+		err = r.resolveExpr(stmt.Value)
 	case syntax.BreakStmt:
 		if !r.InsideLoop {
 			r.reportAt("Can't break outside a loop.", stmt.Location())
