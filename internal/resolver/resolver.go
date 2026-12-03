@@ -26,13 +26,17 @@ type resolver struct {
 	Source string
 	Scopes stack.Stack[scope]
 
-	InsideFunc bool
-	InsideLoop bool
+	EnclosingFunc *funcInfo
+	InsideLoop    bool
 
 	Vars        map[any]int
 	Types       map[syntax.TypeExpr]int
 	HadError    bool
 	Diagnostics []diagnostics.Diagnostic
+}
+
+type funcInfo struct {
+	Returns bool
 }
 
 type resolvingError struct{}
@@ -117,14 +121,16 @@ func (r *resolver) resolveExpr(expr syntax.Expr) (err *resolvingError) {
 		err = r.resolveExpr(expr.Inner)
 	case syntax.FuncExpr:
 		r.beginScope()
-		wereInsideFunction := r.InsideFunc
+		prevEnclosingFunc := r.EnclosingFunc
 		wereInsideLoop := r.InsideLoop
-		r.InsideFunc = true
+		r.EnclosingFunc = &funcInfo{
+			Returns: expr.ReturnType != nil,
+		}
 		r.InsideLoop = false
 
 		defer func() {
 			r.endScope()
-			r.InsideFunc = wereInsideFunction
+			r.EnclosingFunc = prevEnclosingFunc
 			r.InsideLoop = wereInsideLoop
 		}()
 
@@ -324,15 +330,36 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 	case syntax.PrintStmt:
 		err = r.resolveExpr(stmt.Expr)
 	case syntax.ReturnStmt:
-		if !r.InsideFunc {
+		if r.EnclosingFunc == nil {
 			r.reportAt("Can't return outside a function.", stmt.Location())
 			err = &resolvingError{}
 			return
 		}
 
-		// TODO: Check for the right amount of returned values inside a function.
+		if stmt.Value != nil {
+			err = r.resolveExpr(stmt.Value)
+			if err != nil {
+				return
+			}
+		}
 
-		err = r.resolveExpr(stmt.Value)
+		if r.EnclosingFunc.Returns && stmt.Value == nil {
+			r.reportAt(
+				"Some value should be specified in function that returns.",
+				stmt.Location(),
+			)
+			err = &resolvingError{}
+			return
+		}
+
+		if !r.EnclosingFunc.Returns && stmt.Value != nil {
+			r.reportAt(
+				"No value should be specified in function that doesn't return.",
+				stmt.Value.Location(),
+			)
+			err = &resolvingError{}
+			return
+		}
 	case syntax.BreakStmt:
 		if !r.InsideLoop {
 			r.reportAt("Can't break outside a loop.", stmt.Location())
