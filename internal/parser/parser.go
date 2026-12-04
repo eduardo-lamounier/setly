@@ -64,15 +64,22 @@ func (p parser) checkNext(expected syntax.TokenKind) bool {
 	return p.next().Kind == expected
 }
 
-func (p *parser) report(message string) {
-	p.reportAt(p.peek(), message)
+func (p *parser) reportError(message string) {
+	p.reportErrorAt(p.peek(), message)
 }
 
-func (p *parser) reportAt(token syntax.Token, message string) {
+func (p *parser) reportErrorAt(token syntax.Token, message string) {
 	p.HadError = true
 	p.Diagnostics = append(
 		p.Diagnostics,
-		diagnostics.New(message, token.Location(), p.Source),
+		diagnostics.New(diagnostics.Error, message, token.Location(), p.Source),
+	)
+}
+
+func (p *parser) reportWarningAt(token syntax.Token, message string) {
+	p.Diagnostics = append(
+		p.Diagnostics,
+		diagnostics.New(diagnostics.Warning, message, token.Location(), p.Source),
 	)
 }
 
@@ -99,7 +106,7 @@ func (p *parser) expect(expected syntax.TokenKind) *syntax.Token {
 		return &tok
 	}
 
-	p.report(fmt.Sprintf("Expected '%s', got '%s'.", expected.GetLexeme(), p.peek().Lexeme))
+	p.reportError(fmt.Sprintf("Expected '%s', got '%s'.", expected.GetLexeme(), p.peek().Lexeme))
 	return nil
 }
 
@@ -108,7 +115,7 @@ func (p *parser) expectWithMsg(expected syntax.TokenKind, message string) bool {
 		return true
 	}
 
-	p.report(message)
+	p.reportError(message)
 	return false
 }
 

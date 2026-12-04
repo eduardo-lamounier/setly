@@ -21,12 +21,19 @@ type checker struct {
 	Diagnostics []diagnostics.Diagnostic
 }
 
-func (c *checker) reportAt(message string, loc syntax.Location) {
+func (c *checker) reportErrorAt(message string, loc syntax.Location) {
 	c.Diagnostics = append(
 		c.Diagnostics,
-		diagnostics.New(message, loc, c.Source),
+		diagnostics.New(diagnostics.Error, message, loc, c.Source),
 	)
 	c.HadError = true
+}
+
+func (c *checker) reportWarningAt(message string, loc syntax.Location) {
+	c.Diagnostics = append(
+		c.Diagnostics,
+		diagnostics.New(diagnostics.Warning, message, loc, c.Source),
+	)
 }
 
 type typeError struct{}
@@ -79,7 +86,7 @@ func (c *checker) inferBinaryExpr(
 	typ = l
 
 	undefOpForType := func() {
-		c.reportAt(
+		c.reportErrorAt(
 			fmt.Sprintf(
 				"Operator '%s' not defined for %s.", expr.Operator.Lexeme, l,
 			),
@@ -89,7 +96,7 @@ func (c *checker) inferBinaryExpr(
 	}
 
 	mismatch := func() {
-		c.reportAt(
+		c.reportErrorAt(
 			fmt.Sprintf(
 				"Type mismatch (%s and %s) for operator '%s'.",
 				l, r, expr.Operator.Lexeme,
@@ -174,7 +181,7 @@ func (c *checker) inferCallExpr(
 				continue
 			}
 
-			c.reportAt(
+			c.reportErrorAt(
 				fmt.Sprintf(
 					"Cannot pass argument of type %s where %s is expected.",
 					argType, calleeType.ParamsType[i],
@@ -185,7 +192,7 @@ func (c *checker) inferCallExpr(
 		}
 
 		if calleeType.ReturnType == nil && valueIsUsed {
-			c.reportAt(
+			c.reportErrorAt(
 				fmt.Sprintf(
 					"The called function has no return, so the call cannot be used as"+
 						" a value.",
@@ -197,7 +204,7 @@ func (c *checker) inferCallExpr(
 
 		typ = calleeType.ReturnType
 	default:
-		c.reportAt(
+		c.reportErrorAt(
 			fmt.Sprintf(
 				"Cannot call expression that evaluates to a %s.", calleeType,
 			),
@@ -321,7 +328,7 @@ func (c *checker) checkVarStmt(stmt syntax.VarStmt) (err *typeError) {
 
 	if stmt.Initializer == nil {
 		if !assignable(typ, types.Nil{}) {
-			c.reportAt(
+			c.reportErrorAt(
 				fmt.Sprintf(
 					"'%s' (of type %s) cannot be left uninitialized because it can't "+
 						"be nil.",
@@ -340,7 +347,7 @@ func (c *checker) checkVarStmt(stmt syntax.VarStmt) (err *typeError) {
 	}
 
 	if !assignable(typ, got) {
-		c.reportAt(
+		c.reportErrorAt(
 			fmt.Sprintf(
 				"Cannot initialize '%s' (of type %s) with value of type %s.",
 				stmt.Name.Lexeme, typ, got,
@@ -361,7 +368,7 @@ func (c *checker) checkAssignStmt(stmt syntax.AssignStmt) (err *typeError) {
 	got, err = c.inferExpr(stmt.Value, true)
 
 	if !assignable(typ, got) {
-		c.reportAt(
+		c.reportErrorAt(
 			fmt.Sprintf(
 				"Cannot assign value of type %s to '%s' (of type %s).",
 				got, stmt.Name.Lexeme, typ,
@@ -384,7 +391,7 @@ func (c *checker) checkForNumStmt(
 		typ types.Type,
 		loc syntax.Location,
 	) {
-		c.reportAt(
+		c.reportErrorAt(
 			fmt.Sprintf(
 				"Expected %s value to be a %s, but got value of type %s instead.",
 				valueName, types.Number{}, typ,
@@ -480,7 +487,7 @@ func (c *checker) checkStmt(stmt syntax.Stmt, ret types.Type) (err *typeError) {
 		typ, err = c.inferExpr(stmt.Value, true)
 
 		if !assignable(ret, typ) {
-			c.reportAt(
+			c.reportErrorAt(
 				fmt.Sprintf(
 					"Cannot use value of type %s as %s in return statement.",
 					typ, ret,

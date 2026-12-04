@@ -59,7 +59,7 @@ func (p *parser) literalTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError)
 	case p.match(syntax.TokenFunc):
 		return p.functionTypeExpr()
 	default:
-		p.report("Expected a type.")
+		p.reportError("Expected a type.")
 		err = &parsingError{}
 		return
 	}
@@ -227,7 +227,7 @@ func (p *parser) primaryExpr() (expr syntax.Expr, err *parsingError) {
 		return
 	}
 
-	p.report("Expected expression.")
+	p.reportError("Expected expression.")
 	err = &parsingError{}
 	return
 }

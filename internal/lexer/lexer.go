@@ -98,17 +98,16 @@ func (l *lexer) lexemeBegins() {
 	l.Start = l.Pos
 }
 
-func (l *lexer) report(message string) {
-	l.HadError = true
-	l.Diagnostics = append(
-		l.Diagnostics, diagnostics.New(message, l.location(), l.Source),
-	)
-}
-
-func (l *lexer) reportAt(message string, pos int, line int, col int) {
+func (l *lexer) reportErrorAt(message string, pos int, line int, col int) {
 	l.HadError = true
 	l.Diagnostics = append(l.Diagnostics, diagnostics.New(
-		message, syntax.NewLocation(pos, line, col), l.Source,
+		diagnostics.Error, message, syntax.NewLocation(pos, line, col), l.Source,
+	))
+}
+
+func (l *lexer) reportWarningAt(message string, pos int, line int, col int) {
+	l.Diagnostics = append(l.Diagnostics, diagnostics.New(
+		diagnostics.Warning, message, syntax.NewLocation(pos, line, col), l.Source,
 	))
 }
 
@@ -173,7 +172,7 @@ func (l *lexer) scanToken() {
 		}
 
 		if l.atEnd() {
-			l.reportAt("Comment block wasn't closed.", l.Start, line, col)
+			l.reportErrorAt("Comment block wasn't closed.", l.Start, line, col)
 			break
 		}
 
@@ -227,7 +226,7 @@ func (l *lexer) scanToken() {
 		if l.match('=') {
 			l.emitToken(syntax.TokenTildeEqual)
 		} else {
-			l.reportAt("Unexpected character \"~\"", l.Pos-1, l.Line, l.Col-1)
+			l.reportErrorAt("Unexpected character \"~\"", l.Pos-1, l.Line, l.Col-1)
 		}
 	case '<':
 		if l.match('=') {
@@ -252,7 +251,7 @@ func (l *lexer) scanToken() {
 		}
 
 		if l.peek() == '\n' || l.atEnd() {
-			l.reportAt("Unterminated string.", l.Start, line, col)
+			l.reportErrorAt("Unterminated string.", l.Start, line, col)
 			// Skips the following lines as too many
 			// unreadable errors may occur:
 			l.finish()
@@ -303,7 +302,7 @@ func (l *lexer) scanToken() {
 			break
 		}
 
-		l.reportAt(
+		l.reportErrorAt(
 			fmt.Sprintf("Unexpected character \"%c\"", chr), l.Pos-1, l.Line, l.Col-1,
 		)
 	}

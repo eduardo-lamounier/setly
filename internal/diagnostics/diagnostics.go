@@ -9,14 +9,27 @@ import (
 	"github.com/eduardo-lamounier/setly/internal/syntax"
 )
 
+type Kind int
+
+const (
+	Error Kind = iota
+	Warning
+)
+
 type Diagnostic struct {
 	syntax.Located
 
+	Kind    Kind
 	Message string
 	Source  string
 }
 
-func New(message string, loc syntax.Location, source string) Diagnostic {
+func New(
+	kind Kind,
+	message string,
+	loc syntax.Location,
+	source string,
+) Diagnostic {
 	return Diagnostic{
 		Located: syntax.NewLocated(loc),
 
@@ -44,7 +57,15 @@ func (d Diagnostic) Report() {
 
 	line := d.Source[lineBegin:lineEnding]
 
-	fmt.Fprintf(os.Stderr, "%d:%d: %s\n", d.Line(), d.Col(), d.Message)
+	// TODO: Show "warning" or "error" in different colors (orange and red,
+	// 			 respectively)
+	kind := "warning"
+	if d.Kind == Error {
+		kind = "error"
+	}
+
+	// TODO: Add source file name before line and column
+	fmt.Fprintf(os.Stderr, "%d:%d: (%s) %s\n", d.Line(), d.Col(), kind, d.Message)
 	fmt.Fprintf(os.Stderr, "%d | %s\n", d.Line(), line)
 
 	offset := int(math.Log10(float64(d.Line()))+1) + 3

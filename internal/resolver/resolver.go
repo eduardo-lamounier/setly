@@ -41,16 +41,19 @@ type funcInfo struct {
 
 type resolvingError struct{}
 
-func (r *resolver) reportAt(message string, loc syntax.Location) {
+func (r *resolver) reportErrorAt(message string, loc syntax.Location) {
 	r.HadError = true
 	r.Diagnostics = append(
 		r.Diagnostics,
-		diagnostics.New(message, loc, r.Source),
+		diagnostics.New(diagnostics.Error, message, loc, r.Source),
 	)
 }
 
-func (r *resolver) reportAtToken(message string, tok syntax.Token) {
-	r.reportAt(message, tok.Location())
+func (r *resolver) reportWarningAt(message string, loc syntax.Location) {
+	r.Diagnostics = append(
+		r.Diagnostics,
+		diagnostics.New(diagnostics.Warning, message, loc, r.Source),
+	)
 }
 
 func (r *resolver) beginScope() {
@@ -99,7 +102,7 @@ func (r *resolver) resolveVar(
 		}
 	}
 
-	r.reportAtToken(fmt.Sprintf("Undefined '%s'.", name.Lexeme), name)
+	r.reportErrorAt(fmt.Sprintf("Undefined '%s'.", name.Lexeme), name.Location())
 	return &resolvingError{}
 }
 
@@ -137,12 +140,12 @@ func (r *resolver) resolveExpr(expr syntax.Expr) (err *resolvingError) {
 		seenNames := make(map[string]struct{})
 		for _, param := range expr.Parameters {
 			if _, seen := seenNames[param.Name.Lexeme]; seen {
-				r.reportAtToken(
+				r.reportErrorAt(
 					fmt.Sprintf(
 						"'%s' redeclarated in this parameter list.",
 						param.Name.Lexeme,
 					),
-					param.Name,
+					param.Name.Location(),
 				)
 				err = &resolvingError{}
 				break
@@ -183,7 +186,7 @@ func (r *resolver) resolveType(
 		}
 	}
 
-	r.reportAtToken(fmt.Sprintf("Undefined type '%s'.", name.Lexeme), name)
+	r.reportErrorAt(fmt.Sprintf("Undefined type '%s'.", name.Lexeme), name.Location())
 	return &resolvingError{}
 }
 
@@ -331,7 +334,7 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 		err = r.resolveExpr(stmt.Expr)
 	case syntax.ReturnStmt:
 		if r.EnclosingFunc == nil {
-			r.reportAt("Can't return outside a function.", stmt.Location())
+			r.reportErrorAt("Can't return outside a function.", stmt.Location())
 			err = &resolvingError{}
 			return
 		}
@@ -344,7 +347,7 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 		}
 
 		if r.EnclosingFunc.Returns && stmt.Value == nil {
-			r.reportAt(
+			r.reportErrorAt(
 				"Some value should be specified in function that returns.",
 				stmt.Location(),
 			)
@@ -353,7 +356,7 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 		}
 
 		if !r.EnclosingFunc.Returns && stmt.Value != nil {
-			r.reportAt(
+			r.reportErrorAt(
 				"No value should be specified in function that doesn't return.",
 				stmt.Value.Location(),
 			)
@@ -362,13 +365,13 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 		}
 	case syntax.BreakStmt:
 		if !r.InsideLoop {
-			r.reportAt("Can't break outside a loop.", stmt.Location())
+			r.reportErrorAt("Can't break outside a loop.", stmt.Location())
 			err = &resolvingError{}
 			return
 		}
 	case syntax.ContinueStmt:
 		if !r.InsideLoop {
-			r.reportAt("Can't continue outside a loop.", stmt.Location())
+			r.reportErrorAt("Can't continue outside a loop.", stmt.Location())
 			err = &resolvingError{}
 			return
 		}
