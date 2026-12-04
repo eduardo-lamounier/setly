@@ -48,24 +48,25 @@
     <section class="example">
       <div class="explanation">
         <h2>Anonymous functions</h2>
-        <p>You can define functions that have no name, and pass them as parameter to another functions.</p>
-        <p>Here, <code>apply</code> receives an anonymous function - which has its parameters and return types infeered - that adds two numbers. The code then prints "3".</p>
+        <p>In Setly, you can define functions that have no name. Here we pass an anonymous function as a parameter to another function.</p>
+        <p>The code prints "6", since 2 is passed to the anonymous function as <code>x</code>.</p>
+        <p>Notice the callback function has its parameter and return types infeered. This works because <code>apply</code> already has the function signature for <code>f</code> in its definition.</p>
       </div>   
       <pre><code><span class="keyword">func</span> apply(
-  f: <span class="keyword">func</span>(a: <span class="type">number</span>, b: <span class="type">number</span>) -&gt; <span class="type">number</span>,
-  a: <span class="type">number</span>,
-  b: <span class="type">number</span>,
+  f: <span class="keyword">func</span>(x: <span class="type">number</span>) -&gt; <span class="type">number</span>,
+  x': <span class="type">number</span>,
 ) -&gt; <span class="type">number</span> {
-  <span class="keyword">return</span> f(a, b)
+  <span class="keyword">return</span> f(x')
 }
 
-<span class="keyword">print</span>(apply(
-  <span class="keyword">func</span>(a, b) {
-    <span class="keyword">return</span> a + b
+<span class="keyword">let</span> res = apply(
+  <span class="keyword">func</span>(x) {
+    <span class="keyword">return</span> <span class="literal">3</span>*x
   },
-  <span class="literal">1</span>,
   <span class="literal">2</span>,
-))</code></pre>
+)
+
+<span class="keyword">print</span>(res)</code></pre>
     </section>
     <nav class="chapter-nav" aria-label="Chapter navigation">
       <a href="loops.html">← Loops</a>
