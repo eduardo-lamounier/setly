@@ -17,29 +17,29 @@ const errorMessage = "errors were found in the source code"
 func Run(source string, opts interpreter.Options) error {
 	tokens, hadError, ds := lexer.Scan(source)
 
+	reportAll(ds)
 	if hadError {
-		reportAll(ds)
 		return fmt.Errorf(errorMessage)
 	}
 
 	stmts, hadError, ds := parser.Parse(source, tokens)
 
+	reportAll(ds)
 	if hadError {
-		reportAll(ds)
 		return fmt.Errorf(errorMessage)
 	}
 
 	vars, types, hadError, ds := resolver.Resolve(source, stmts)
 
+	reportAll(ds)
 	if hadError {
-		reportAll(ds)
 		return fmt.Errorf("errors were found in the source code")
 	}
 
 	hadError, ds = typechecker.Check(source, stmts, vars, types)
 
+	reportAll(ds)
 	if hadError {
-		reportAll(ds)
 		return fmt.Errorf(errorMessage)
 	}
 
