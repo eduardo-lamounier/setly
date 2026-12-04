@@ -291,35 +291,6 @@ func (p *parser) continueStmt() (stmt syntax.Stmt, err *parsingError) {
 	return
 }
 
-// assignmentExpr ::= logicalOrExpr [ "=" assignmentExpr ] .
-// func (p *parser) assignmentExpr() (expr syntax.Expr, err *parsingError) {
-// 	expr, err = p.logicalOrExpr()
-// 	if err != nil {
-// 		return
-// 	}
-//
-// 	if p.match(syntax.TokenEqual) {
-// 		op := p.prev()
-//
-// 		var value syntax.Expr
-// 		value, err = p.assignmentExpr()
-// 		if err != nil {
-// 			return
-// 		}
-//
-// 		switch e := expr.(type) {
-// 		case syntax.VarExpr:
-// 			expr = syntax.NewAssignExpr(e.Name, value)
-// 		default:
-// 			p.reportAt(op, "Invalid target to assign a value to.")
-// 			err = &parsingError{}
-// 			return
-// 		}
-// 	}
-//
-// 	return
-// }
-
 // assignmentStmt ::= ID "=" { ID "=" } expr
 func (p *parser) assignmentStmt() (stmt syntax.Stmt, err *parsingError) {
 	name := p.peek()
