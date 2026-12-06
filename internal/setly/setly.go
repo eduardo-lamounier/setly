@@ -8,8 +8,7 @@ import (
 	"github.com/eduardo-lamounier/setly/internal/interpreter"
 	"github.com/eduardo-lamounier/setly/internal/lexer"
 	"github.com/eduardo-lamounier/setly/internal/parser"
-	"github.com/eduardo-lamounier/setly/internal/resolver"
-	"github.com/eduardo-lamounier/setly/internal/typechecker"
+	"github.com/eduardo-lamounier/setly/internal/semantic"
 )
 
 const errorMessage = "errors were found in the source code"
@@ -29,14 +28,10 @@ func Run(source string, opts interpreter.Options) error {
 		return fmt.Errorf(errorMessage)
 	}
 
-	badStmts, vars, types, _hadError, ds := resolver.Resolve(source, stmts)
+	vars, hadError, ds := semantic.Analyze(source, stmts)
 
 	reportAll(ds)
-
-	hadError, ds = typechecker.Check(source, stmts, badStmts, vars, types)
-
-	reportAll(ds)
-	if hadError = hadError || _hadError; hadError {
+	if hadError {
 		return fmt.Errorf(errorMessage)
 	}
 
