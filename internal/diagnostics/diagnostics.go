@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"strings"
 
 	"github.com/eduardo-lamounier/setly/internal/syntax"
 )
@@ -55,7 +56,7 @@ func (d Diagnostic) Report() {
 		}
 	}
 
-	line := d.Source[lineBegin:lineEnding]
+	line := strings.TrimRight(d.Source[lineBegin:lineEnding], "\n")
 
 	// TODO: Show "warning" or "error" in different colors (orange and red,
 	// 			 respectively)
