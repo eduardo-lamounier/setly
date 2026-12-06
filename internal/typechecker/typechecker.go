@@ -12,10 +12,11 @@ import (
 )
 
 type checker struct {
-	Source  string
-	Context *context
-	Vars    map[any]int
-	Types   map[syntax.TypeExpr]int
+	Source   string
+	Context  *context
+	BadStmts map[syntax.StmtID]struct{}
+	Vars     map[any]int
+	Types    map[syntax.TypeExpr]int
 
 	HadError    bool
 	Diagnostics []diagnostics.Diagnostic
@@ -446,6 +447,10 @@ func (c *checker) checkForNumStmt(
 // statement.
 // If this statement shouldn't return anything, 'ret' should be [nil].
 func (c *checker) checkStmt(stmt syntax.Stmt, ret types.Type) (err *typeError) {
+	if _, ok := c.BadStmts[stmt.ID()]; ok {
+		return
+	}
+
 	switch stmt := stmt.(type) {
 	case syntax.ExprStmt:
 		_, err = c.inferExpr(stmt.Expr, false)
@@ -483,6 +488,10 @@ func (c *checker) checkStmt(stmt syntax.Stmt, ret types.Type) (err *typeError) {
 		// - any return statement is inside a function;
 		// - any return statement has the right amount of values.
 
+		if ret == nil {
+			return
+		}
+
 		var typ types.Type
 		typ, err = c.inferExpr(stmt.Value, true)
 
@@ -511,14 +520,16 @@ func (c *checker) checkStmt(stmt syntax.Stmt, ret types.Type) (err *typeError) {
 func Check(
 	source string,
 	stmts []syntax.Stmt,
+	badStmts map[syntax.StmtID]struct{},
 	vars map[any]int,
 	types map[syntax.TypeExpr]int,
 ) (bool, []diagnostics.Diagnostic) {
 	c := checker{
-		Source:  source,
-		Context: globalContext(),
-		Vars:    vars,
-		Types:   types,
+		Source:   source,
+		Context:  globalContext(),
+		BadStmts: badStmts,
+		Vars:     vars,
+		Types:    types,
 	}
 
 	for _, stmt := range stmts {

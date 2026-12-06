@@ -28,7 +28,11 @@ type resolver struct {
 
 	EnclosingFunc *funcInfo
 	InsideLoop    bool
+	CurrentStmt   syntax.Stmt
 
+	// Stores the statements the resolver found an error so that the type checker
+	// doesn't try to check it afterwards.
+	BadStmts    map[syntax.StmtID]struct{}
 	Vars        map[any]int
 	Types       map[syntax.TypeExpr]int
 	HadError    bool
@@ -43,6 +47,8 @@ type resolvingError struct{}
 
 func (r *resolver) reportErrorAt(message string, loc syntax.Location) {
 	r.HadError = true
+	r.BadStmts[r.CurrentStmt.ID()] = struct{}{}
+
 	r.Diagnostics = append(
 		r.Diagnostics,
 		diagnostics.New(diagnostics.Error, message, loc, r.Source),
@@ -229,6 +235,8 @@ func (r *resolver) resolveTypeExpr(
 }
 
 func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
+	r.CurrentStmt = stmt
+
 	switch stmt := stmt.(type) {
 	case syntax.BlockStmt:
 		r.beginScope()
@@ -399,6 +407,7 @@ func (r *resolver) resolveAll(stmts []syntax.Stmt) (err *resolvingError) {
 }
 
 func Resolve(source string, stmts []syntax.Stmt) (
+	badStmts map[syntax.StmtID]struct{},
 	vars map[any]int,
 	types map[syntax.TypeExpr]int,
 	hadError bool,
@@ -406,10 +415,11 @@ func Resolve(source string, stmts []syntax.Stmt) (
 ) {
 	global := newScope()
 	r := resolver{
-		Source: source,
-		Scopes: stack.New(global),
-		Vars:   make(map[any]int),
-		Types:  make(map[syntax.TypeExpr]int),
+		Source:   source,
+		Scopes:   stack.New(global),
+		BadStmts: make(map[syntax.StmtID]struct{}),
+		Vars:     make(map[any]int),
+		Types:    make(map[syntax.TypeExpr]int),
 	}
 
 	r.defineType("number")
@@ -418,5 +428,5 @@ func Resolve(source string, stmts []syntax.Stmt) (
 	r.defineType("nil")
 
 	_ = r.resolveAll(stmts)
-	return r.Vars, r.Types, r.HadError, r.Diagnostics
+	return r.BadStmts, r.Vars, r.Types, r.HadError, r.Diagnostics
 }

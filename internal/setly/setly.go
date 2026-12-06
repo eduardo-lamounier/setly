@@ -29,17 +29,14 @@ func Run(source string, opts interpreter.Options) error {
 		return fmt.Errorf(errorMessage)
 	}
 
-	vars, types, hadError, ds := resolver.Resolve(source, stmts)
+	badStmts, vars, types, _hadError, ds := resolver.Resolve(source, stmts)
 
 	reportAll(ds)
-	if hadError {
-		return fmt.Errorf("errors were found in the source code")
-	}
 
-	hadError, ds = typechecker.Check(source, stmts, vars, types)
+	hadError, ds = typechecker.Check(source, stmts, badStmts, vars, types)
 
 	reportAll(ds)
-	if hadError {
+	if hadError = hadError || _hadError; hadError {
 		return fmt.Errorf(errorMessage)
 	}
 
