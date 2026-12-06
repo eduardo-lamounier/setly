@@ -3,9 +3,9 @@ package semantic
 
 import (
 	"github.com/eduardo-lamounier/setly/internal/diagnostics"
-	"github.com/eduardo-lamounier/setly/internal/resolver"
+	"github.com/eduardo-lamounier/setly/internal/semantic/resolver"
+	"github.com/eduardo-lamounier/setly/internal/semantic/typechecker"
 	"github.com/eduardo-lamounier/setly/internal/syntax"
-	"github.com/eduardo-lamounier/setly/internal/typechecker"
 )
 
 func Analyze(
