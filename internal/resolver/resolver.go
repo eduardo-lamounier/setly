@@ -238,6 +238,7 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 	case syntax.VarStmt:
 		if stmt.Initializer == nil {
 			r.defineVar(stmt.Name.Lexeme)
+			err = r.resolveTypeExpr(stmt.Type)
 			break
 		}
 
