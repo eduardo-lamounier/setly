@@ -1,8 +1,7 @@
 package syntax
 
 type Stmt interface {
-	stmt()
-
+	aStmt()
 	Locatable
 }
 
@@ -85,18 +84,18 @@ type TypeStmt struct {
 	Value TypeExpr
 }
 
-func (s ExprStmt) stmt()     {}
-func (s PrintStmt) stmt()    {}
-func (s VarStmt) stmt()      {}
-func (s AssignStmt) stmt()   {}
-func (s BlockStmt) stmt()    {}
-func (s IfStmt) stmt()       {}
-func (s WhileStmt) stmt()    {}
-func (s ReturnStmt) stmt()   {}
-func (s BreakStmt) stmt()    {}
-func (s ContinueStmt) stmt() {}
-func (s ForNumStmt) stmt()   {}
-func (s TypeStmt) stmt()     {}
+func (s ExprStmt) aStmt()     {}
+func (s PrintStmt) aStmt()    {}
+func (s VarStmt) aStmt()      {}
+func (s AssignStmt) aStmt()   {}
+func (s BlockStmt) aStmt()    {}
+func (s IfStmt) aStmt()       {}
+func (s WhileStmt) aStmt()    {}
+func (s ReturnStmt) aStmt()   {}
+func (s BreakStmt) aStmt()    {}
+func (s ContinueStmt) aStmt() {}
+func (s ForNumStmt) aStmt()   {}
+func (s TypeStmt) aStmt()     {}
 
 ////////////////////////////////////////////////////////////////////////////////
 

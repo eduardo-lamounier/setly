@@ -3,8 +3,7 @@ package syntax
 import "fmt"
 
 type Expr interface {
-	expr()
-
+	anExpr()
 	Locatable
 }
 
@@ -57,13 +56,13 @@ type CallExpr struct {
 	Arguments []Expr
 }
 
-func (e UnaryExpr) expr()    {}
-func (e BinaryExpr) expr()   {}
-func (e GroupingExpr) expr() {}
-func (e LiteralExpr) expr()  {}
-func (e VarExpr) expr()      {}
-func (e FuncExpr) expr()     {}
-func (e CallExpr) expr()     {}
+func (e UnaryExpr) anExpr()    {}
+func (e BinaryExpr) anExpr()   {}
+func (e GroupingExpr) anExpr() {}
+func (e LiteralExpr) anExpr()  {}
+func (e VarExpr) anExpr()      {}
+func (e FuncExpr) anExpr()     {}
+func (e CallExpr) anExpr()     {}
 
 ////////////////////////////////////////////////////////////////////////////////
 

@@ -1,8 +1,7 @@
 package syntax
 
 type TypeExpr interface {
-	typeExpr()
-
+	aTypeExpr()
 	Locatable
 }
 
@@ -25,9 +24,9 @@ type FuncTypeExpr struct {
 	ReturnType TypeExpr
 }
 
-func (e UnionTypeExpr) typeExpr() {}
-func (e NamedTypeExpr) typeExpr() {}
-func (e FuncTypeExpr) typeExpr()  {}
+func (e UnionTypeExpr) aTypeExpr() {}
+func (e NamedTypeExpr) aTypeExpr() {}
+func (e FuncTypeExpr) aTypeExpr()  {}
 
 ////////////////////////////////////////////////////////////////////////////////
 
