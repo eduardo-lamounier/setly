@@ -16,17 +16,17 @@ type counter struct {
 	typeExprs int
 }
 
-func (c counter) NextStmtID() syntax.StmtID {
+func (c *counter) NextStmtID() syntax.StmtID {
 	c.stmts++
 	return syntax.StmtID(c.stmts)
 }
 
-func (c counter) NextExprID() syntax.ExprID {
+func (c *counter) NextExprID() syntax.ExprID {
 	c.exprs++
 	return syntax.ExprID(c.exprs)
 }
 
-func (c counter) NextTypeExprID() syntax.TypeExprID {
+func (c *counter) NextTypeExprID() syntax.TypeExprID {
 	c.typeExprs++
 	return syntax.TypeExprID(c.typeExprs)
 }
