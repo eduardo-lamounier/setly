@@ -37,7 +37,3 @@ func NewLocation(pos int, line int, col int) Location {
 func NewLocated(loc Location) Located {
 	return Located{loc}
 }
-
-func LocationFromToken(tok Token) Location {
-	return Location{tok.Pos(), tok.Line(), tok.Col()}
-}
