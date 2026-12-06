@@ -194,10 +194,8 @@ func (c *checker) inferCallExpr(
 
 		if calleeType.ReturnType == nil && valueIsUsed {
 			c.reportErrorAt(
-				fmt.Sprintf(
-					"The called function has no return, so the call cannot be used as"+
-						" a value.",
-				),
+				"The called function has no return, so the call cannot be used as"+
+					" a value.",
 				expr.Callee.Location(),
 			)
 			err = &typeError{}
