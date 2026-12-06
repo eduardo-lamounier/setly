@@ -44,12 +44,7 @@ func (p *parser) functionTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError
 		}
 	}
 
-	typeExpr = syntax.NewFuncTypeExpr(
-		p.NextTypeExprID(),
-		paramsType,
-		returnType,
-		loc,
-	)
+	typeExpr = syntax.NewFuncTypeExpr(paramsType, returnType, loc)
 	return
 }
 
@@ -71,7 +66,7 @@ func (p *parser) literalTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError)
 func (p *parser) primaryTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError) {
 	switch {
 	case p.match(syntax.TokenID, syntax.TokenNil):
-		typeExpr = syntax.NewNamedTypeExpr(p.NextTypeExprID(), p.prev())
+		typeExpr = syntax.NewNamedTypeExpr(p.prev())
 	default:
 		return p.literalTypeExpr()
 	}
@@ -99,7 +94,7 @@ func (p *parser) unionTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError) {
 			types = append(types, type_)
 		}
 
-		typeExpr = syntax.NewUnionTypeExpr(p.NextTypeExprID(), types)
+		typeExpr = syntax.NewUnionTypeExpr(types)
 	}
 
 	return

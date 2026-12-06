@@ -67,6 +67,13 @@ type CallExpr struct {
 	Arguments []Expr
 }
 
+var currExprID = 0
+
+func newExprID() ExprID {
+	currExprID++
+	return ExprID(currExprID)
+}
+
 func (e expr) ID() ExprID {
 	return e.id
 }
@@ -79,10 +86,10 @@ func (id ExprID) String() string {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-func newExpr(id ExprID, loc Location) expr {
+func newExpr(loc Location) expr {
 	return expr{
 		Located: NewLocated(loc),
-		id:      id,
+		id:      newExprID(),
 	}
 }
 
@@ -90,9 +97,9 @@ func (e LiteralExpr) Value() any {
 	return e.Literal.LiteralValue
 }
 
-func NewUnaryExpr(id ExprID, operator Token, operand Expr, loc Location) UnaryExpr {
+func NewUnaryExpr(operator Token, operand Expr, loc Location) UnaryExpr {
 	return UnaryExpr{
-		expr: newExpr(id, loc),
+		expr: newExpr(loc),
 
 		Operator: operator,
 		Operand:  operand,
@@ -100,14 +107,13 @@ func NewUnaryExpr(id ExprID, operator Token, operand Expr, loc Location) UnaryEx
 }
 
 func NewBinaryExpr(
-	id ExprID,
 	operator Token,
 	left Expr,
 	right Expr,
 	loc Location,
 ) BinaryExpr {
 	return BinaryExpr{
-		expr: newExpr(id, loc),
+		expr: newExpr(loc),
 
 		Operator: operator,
 		Left:     left,
@@ -115,16 +121,16 @@ func NewBinaryExpr(
 	}
 }
 
-func NewGroupingExpr(id ExprID, inner Expr, loc Location) GroupingExpr {
+func NewGroupingExpr(inner Expr, loc Location) GroupingExpr {
 	return GroupingExpr{
-		expr: newExpr(id, loc),
+		expr: newExpr(loc),
 
 		Inner: inner,
 	}
 }
 
-func NewLiteralExpr(id ExprID, literal Token) (expr LiteralExpr) {
-	expr.expr = newExpr(id, literal.Location())
+func NewLiteralExpr(literal Token) (expr LiteralExpr) {
+	expr.expr = newExpr(literal.Location())
 	newLiteral := literal
 
 	switch literal.Kind {
@@ -143,16 +149,15 @@ func NewLiteralExpr(id ExprID, literal Token) (expr LiteralExpr) {
 	return
 }
 
-func NewVarExpr(id ExprID, name Token) VarExpr {
+func NewVarExpr(name Token) VarExpr {
 	return VarExpr{
-		expr: newExpr(id, name.Location()),
+		expr: newExpr(name.Location()),
 
 		Name: name,
 	}
 }
 
 func NewFuncExpr(
-	id ExprID,
 	name *Token,
 	parameters []Parameter,
 	returnType TypeExpr,
@@ -160,7 +165,7 @@ func NewFuncExpr(
 	loc Location,
 ) FuncExpr {
 	return FuncExpr{
-		expr: newExpr(id, loc),
+		expr: newExpr(loc),
 
 		Name:       name,
 		Parameters: parameters,
@@ -169,9 +174,9 @@ func NewFuncExpr(
 	}
 }
 
-func NewCallExpr(id ExprID, callee Expr, arguments []Expr) CallExpr {
+func NewCallExpr(callee Expr, arguments []Expr) CallExpr {
 	return CallExpr{
-		expr: newExpr(id, callee.Location()),
+		expr: newExpr(callee.Location()),
 
 		Callee:    callee,
 		Arguments: arguments,

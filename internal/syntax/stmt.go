@@ -90,6 +90,13 @@ type ContinueStmt struct {
 	stmt
 }
 
+var currStmtID = 0
+
+func newStmtID() StmtID {
+	currStmtID++
+	return StmtID(currStmtID)
+}
+
 func (s stmt) ID() StmtID {
 	return s.id
 }
@@ -109,38 +116,37 @@ func (s stmt) aStmt() {}
 
 ////////////////////////////////////////////////////////////////////////////////
 
-func newStmt(id StmtID, loc Location) stmt {
+func newStmt(loc Location) stmt {
 	return stmt{
 		Located: NewLocated(loc),
-		id:      id,
+		id:      newStmtID(),
 	}
 }
 
-func NewExprStmt(id StmtID, expr Expr) ExprStmt {
+func NewExprStmt(expr Expr) ExprStmt {
 	return ExprStmt{
-		stmt: newStmt(id, expr.Location()),
+		stmt: newStmt(expr.Location()),
 
 		Expr: expr,
 	}
 }
 
-func NewPrintStmt(id StmtID, expr Expr, loc Location) PrintStmt {
+func NewPrintStmt(expr Expr, loc Location) PrintStmt {
 	return PrintStmt{
-		stmt: newStmt(id, loc),
+		stmt: newStmt(loc),
 
 		Expr: expr,
 	}
 }
 
 func NewVarStmt(
-	id StmtID,
 	name Token,
 	valueType TypeExpr,
 	initializer Expr,
 	loc Location,
 ) VarStmt {
 	return VarStmt{
-		stmt: newStmt(id, loc),
+		stmt: newStmt(loc),
 
 		Name:        name,
 		Type:        valueType,
@@ -148,32 +154,31 @@ func NewVarStmt(
 	}
 }
 
-func NewAssignStmt(id StmtID, name Token, value Expr) AssignStmt {
+func NewAssignStmt(name Token, value Expr) AssignStmt {
 	return AssignStmt{
-		stmt: newStmt(id, name.Location()),
+		stmt: newStmt(name.Location()),
 
 		Name:  name,
 		Value: value,
 	}
 }
 
-func NewBlockStmt(id StmtID, stmts []Stmt, loc Location) BlockStmt {
+func NewBlockStmt(stmts []Stmt, loc Location) BlockStmt {
 	return BlockStmt{
-		stmt: newStmt(id, loc),
+		stmt: newStmt(loc),
 
 		Stmts: stmts,
 	}
 }
 
 func NewIfStmt(
-	id StmtID,
 	condition Expr,
 	thenBranch []Stmt,
 	elseBranch []Stmt,
 	loc Location,
 ) IfStmt {
 	return IfStmt{
-		stmt: newStmt(id, loc),
+		stmt: newStmt(loc),
 
 		Condition:  condition,
 		ThenBranch: thenBranch,
@@ -181,37 +186,36 @@ func NewIfStmt(
 	}
 }
 
-func NewWhileStmt(id StmtID, condition Expr, block []Stmt, loc Location) WhileStmt {
+func NewWhileStmt(condition Expr, block []Stmt, loc Location) WhileStmt {
 	return WhileStmt{
-		stmt: newStmt(id, loc),
+		stmt: newStmt(loc),
 
 		Condition: condition,
 		Block:     block,
 	}
 }
 
-func NewReturnStmtAt(id StmtID, value Expr, loc Location) ReturnStmt {
+func NewReturnStmtAt(value Expr, loc Location) ReturnStmt {
 	return ReturnStmt{
-		stmt: newStmt(id, loc),
+		stmt: newStmt(loc),
 
 		Value: value,
 	}
 }
 
-func NewBreakStmt(id StmtID, loc Location) BreakStmt {
+func NewBreakStmt(loc Location) BreakStmt {
 	return BreakStmt{
-		stmt: newStmt(id, loc),
+		stmt: newStmt(loc),
 	}
 }
 
-func NewContinueStmt(id StmtID, loc Location) ContinueStmt {
+func NewContinueStmt(loc Location) ContinueStmt {
 	return ContinueStmt{
-		stmt: newStmt(id, loc),
+		stmt: newStmt(loc),
 	}
 }
 
 func NewForNumStmt(
-	id StmtID,
 	varName Token,
 	start Expr,
 	limit Expr,
@@ -220,7 +224,7 @@ func NewForNumStmt(
 	loc Location,
 ) ForNumStmt {
 	return ForNumStmt{
-		stmt: newStmt(id, loc),
+		stmt: newStmt(loc),
 
 		Var:   varName,
 		Start: start,
@@ -230,9 +234,9 @@ func NewForNumStmt(
 	}
 }
 
-func NewTypeStmt(id StmtID, name Token, value TypeExpr, loc Location) TypeStmt {
+func NewTypeStmt(name Token, value TypeExpr, loc Location) TypeStmt {
 	return TypeStmt{
-		stmt: newStmt(id, loc),
+		stmt: newStmt(loc),
 
 		Name:  name,
 		Value: value,

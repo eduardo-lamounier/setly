@@ -37,6 +37,13 @@ type FuncTypeExpr struct {
 	ReturnType TypeExpr
 }
 
+var currTypeExprID = 0
+
+func newTypeExprID() TypeExprID {
+	currTypeExprID++
+	return TypeExprID(currTypeExprID)
+}
+
 func (e typeExpr) ID() TypeExprID {
 	return e.id
 }
@@ -49,37 +56,36 @@ func (id TypeExprID) String() string {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-func newTypeExpr(id TypeExprID, loc Location) typeExpr {
+func newTypeExpr(loc Location) typeExpr {
 	return typeExpr{
 		Located: NewLocated(loc),
-		id:      id,
+		id:      newTypeExprID(),
 	}
 }
 
-func NewUnionTypeExpr(id TypeExprID, types []TypeExpr) UnionTypeExpr {
+func NewUnionTypeExpr(types []TypeExpr) UnionTypeExpr {
 	return UnionTypeExpr{
-		typeExpr: newTypeExpr(id, types[0].Location()),
+		typeExpr: newTypeExpr(types[0].Location()),
 
 		Types: types,
 	}
 }
 
-func NewNamedTypeExpr(id TypeExprID, name Token) NamedTypeExpr {
+func NewNamedTypeExpr(name Token) NamedTypeExpr {
 	return NamedTypeExpr{
-		typeExpr: newTypeExpr(id, name.Location()),
+		typeExpr: newTypeExpr(name.Location()),
 
 		Name: name,
 	}
 }
 
 func NewFuncTypeExpr(
-	id TypeExprID,
 	paramsType []TypeExpr,
 	returnType TypeExpr,
 	loc Location,
 ) FuncTypeExpr {
 	return FuncTypeExpr{
-		typeExpr: newTypeExpr(id, loc),
+		typeExpr: newTypeExpr(loc),
 
 		ParamsType: paramsType,
 		ReturnType: returnType,
