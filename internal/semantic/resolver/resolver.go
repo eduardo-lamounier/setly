@@ -406,8 +406,9 @@ func (r *resolver) resolveAll(stmts []syntax.Stmt) (err *resolvingError) {
 	return
 }
 
-func Resolve(source string, stmts []syntax.Stmt) (
-	badStmts map[syntax.StmtID]struct{},
+func Resolve(
+	source string, stmts []syntax.Stmt, badStmts map[syntax.StmtID]struct{},
+) (
 	vars map[any]int,
 	types map[syntax.TypeExpr]int,
 	hadError bool,
@@ -417,7 +418,7 @@ func Resolve(source string, stmts []syntax.Stmt) (
 	r := resolver{
 		Source:   source,
 		Scopes:   stack.New(global),
-		BadStmts: make(map[syntax.StmtID]struct{}),
+		BadStmts: badStmts,
 		Vars:     make(map[any]int),
 		Types:    make(map[syntax.TypeExpr]int),
 	}
@@ -428,5 +429,5 @@ func Resolve(source string, stmts []syntax.Stmt) (
 	r.defineType("nil")
 
 	_ = r.resolveAll(stmts)
-	return r.BadStmts, r.Vars, r.Types, r.HadError, r.Diagnostics
+	return r.Vars, r.Types, r.HadError, r.Diagnostics
 }

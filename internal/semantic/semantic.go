@@ -12,7 +12,9 @@ func Analyze(
 	source string,
 	stmts []syntax.Stmt,
 ) (vars map[any]int, hadError bool, ds []diagnostics.Diagnostic) {
-	badStmts, vars, types, hadError, ds := resolver.Resolve(source, stmts)
+	badStmts := make(map[syntax.StmtID]struct{})
+
+	vars, types, hadError, ds := resolver.Resolve(source, stmts, badStmts)
 
 	hadErrorTc, dsTc := typechecker.Check(source, stmts, badStmts, vars, types)
 
