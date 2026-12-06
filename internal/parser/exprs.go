@@ -49,7 +49,12 @@ func (p *parser) functionTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError
 		}
 	}
 
-	typeExpr = syntax.NewFuncTypeExpr(paramsType, returnType, loc)
+	typeExpr = syntax.NewFuncTypeExpr(
+		p.NextTypeExprID(),
+		paramsType,
+		returnType,
+		loc,
+	)
 	return
 }
 
@@ -71,7 +76,7 @@ func (p *parser) literalTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError)
 func (p *parser) primaryTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError) {
 	switch {
 	case p.match(syntax.TokenID, syntax.TokenNil):
-		typeExpr = syntax.NewNamedTypeExpr(p.prev())
+		typeExpr = syntax.NewNamedTypeExpr(p.NextTypeExprID(), p.prev())
 	default:
 		return p.literalTypeExpr()
 	}
@@ -99,7 +104,7 @@ func (p *parser) unionTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError) {
 			types = append(types, type_)
 		}
 
-		typeExpr = syntax.NewUnionTypeExpr(types)
+		typeExpr = syntax.NewUnionTypeExpr(p.NextTypeExprID(), types)
 	}
 
 	return
@@ -194,14 +199,21 @@ func (p *parser) primaryExpr() (expr syntax.Expr, err *parsingError) {
 			return
 		}
 
-		expr = syntax.NewFuncExpr(nil, parameters, returnType, body, loc)
+		expr = syntax.NewFuncExpr(
+			p.NextExprID(),
+			nil,
+			parameters,
+			returnType,
+			body,
+			loc,
+		)
 		return
 	}
 
 	if p.match(syntax.TokenNil, syntax.TokenFalse, syntax.TokenTrue,
 		syntax.TokenNumber, syntax.TokenString) {
 
-		expr = syntax.NewLiteralExpr(p.prev())
+		expr = syntax.NewLiteralExpr(p.NextExprID(), p.prev())
 		return
 	}
 
@@ -218,12 +230,12 @@ func (p *parser) primaryExpr() (expr syntax.Expr, err *parsingError) {
 			return
 		}
 
-		expr = syntax.NewGroupingExpr(expr, loc)
+		expr = syntax.NewGroupingExpr(p.NextExprID(), expr, loc)
 		return
 	}
 
 	if p.match(syntax.TokenID) {
-		expr = syntax.NewVarExpr(p.prev())
+		expr = syntax.NewVarExpr(p.NextExprID(), p.prev())
 		return
 	}
 
@@ -265,7 +277,7 @@ func (p *parser) callExpr() (expr syntax.Expr, err *parsingError) {
 			return
 		}
 
-		expr = syntax.NewCallExpr(expr, arguments)
+		expr = syntax.NewCallExpr(p.NextExprID(), expr, arguments)
 	}
 
 	return
@@ -282,7 +294,12 @@ func (p *parser) unaryExpr() (expr syntax.Expr, err *parsingError) {
 			return
 		}
 
-		expr = syntax.NewUnaryExpr(operator, right, operator.Location())
+		expr = syntax.NewUnaryExpr(
+			p.NextExprID(),
+			operator,
+			right,
+			operator.Location(),
+		)
 		return
 	}
 
@@ -305,7 +322,13 @@ func (p *parser) factorExpr() (expr syntax.Expr, err *parsingError) {
 			return
 		}
 
-		expr = syntax.NewBinaryExpr(operator, expr, right, expr.Location())
+		expr = syntax.NewBinaryExpr(
+			p.NextExprID(),
+			operator,
+			expr,
+			right,
+			expr.Location(),
+		)
 	}
 
 	return
@@ -327,7 +350,13 @@ func (p *parser) termExpr() (expr syntax.Expr, err *parsingError) {
 			return
 		}
 
-		expr = syntax.NewBinaryExpr(operator, expr, right, expr.Location())
+		expr = syntax.NewBinaryExpr(
+			p.NextExprID(),
+			operator,
+			expr,
+			right,
+			expr.Location(),
+		)
 	}
 
 	return
@@ -351,7 +380,13 @@ func (p *parser) comparisonExpr() (expr syntax.Expr, err *parsingError) {
 			return
 		}
 
-		expr = syntax.NewBinaryExpr(operator, expr, right, expr.Location())
+		expr = syntax.NewBinaryExpr(
+			p.NextExprID(),
+			operator,
+			expr,
+			right,
+			expr.Location(),
+		)
 	}
 
 	return
@@ -373,7 +408,13 @@ func (p *parser) equalityExpr() (expr syntax.Expr, err *parsingError) {
 			return
 		}
 
-		expr = syntax.NewBinaryExpr(operator, expr, right, expr.Location())
+		expr = syntax.NewBinaryExpr(
+			p.NextExprID(),
+			operator,
+			expr,
+			right,
+			expr.Location(),
+		)
 	}
 
 	return
@@ -388,7 +429,12 @@ func (p *parser) logicalNotExpr() (expr syntax.Expr, err *parsingError) {
 			return
 		}
 
-		expr = syntax.NewUnaryExpr(operator, expr, operator.Location())
+		expr = syntax.NewUnaryExpr(
+			p.NextExprID(),
+			operator,
+			expr,
+			operator.Location(),
+		)
 		return
 	}
 
@@ -412,7 +458,13 @@ func (p *parser) logicalAndExpr() (expr syntax.Expr, err *parsingError) {
 			return
 		}
 
-		expr = syntax.NewBinaryExpr(operator, expr, right, expr.Location())
+		expr = syntax.NewBinaryExpr(
+			p.NextExprID(),
+			operator,
+			expr,
+			right,
+			expr.Location(),
+		)
 	}
 
 	return
@@ -434,7 +486,13 @@ func (p *parser) logicalOrExpr() (expr syntax.Expr, err *parsingError) {
 			return
 		}
 
-		expr = syntax.NewBinaryExpr(operator, expr, right, expr.Location())
+		expr = syntax.NewBinaryExpr(
+			p.NextExprID(),
+			operator,
+			expr,
+			right,
+			expr.Location(),
+		)
 	}
 
 	return

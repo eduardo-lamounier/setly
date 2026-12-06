@@ -36,7 +36,13 @@ func (p *parser) varDeclaration() (stmt syntax.Stmt, err *parsingError) {
 		}
 	}
 
-	stmt = syntax.NewVarStmt(varName, typeName, initializer, loc)
+	stmt = syntax.NewVarStmt(
+		p.NextStmtID(),
+		varName,
+		typeName,
+		initializer,
+		loc,
+	)
 	return
 }
 
@@ -93,9 +99,22 @@ func (p *parser) functionDeclaration() (stmt syntax.Stmt, err *parsingError) {
 	}
 
 	stmt = syntax.NewVarStmt(
+		p.NextStmtID(),
 		name,
-		syntax.NewFuncTypeExpr(parametersType, returnType, loc),
-		syntax.NewFuncExpr(&name, parameters, returnType, body, loc),
+		syntax.NewFuncTypeExpr(
+			p.NextTypeExprID(),
+			parametersType,
+			returnType,
+			loc,
+		),
+		syntax.NewFuncExpr(
+			p.NextExprID(),
+			&name,
+			parameters,
+			returnType,
+			body,
+			loc,
+		),
 		loc,
 	)
 	return
@@ -123,7 +142,7 @@ func (p *parser) typeDeclaration() (stmt syntax.Stmt, err *parsingError) {
 		return
 	}
 
-	stmt = syntax.NewTypeStmt(name, typeExpr, loc)
+	stmt = syntax.NewTypeStmt(p.NextStmtID(), name, typeExpr, loc)
 	return
 }
 

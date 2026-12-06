@@ -2,20 +2,31 @@ package syntax
 
 import "fmt"
 
+type ExprID int
+
 type Expr interface {
 	anExpr()
+
+	ID() ExprID
+
 	Locatable
 }
 
-type UnaryExpr struct {
+type expr struct {
 	Located
+
+	id ExprID
+}
+
+type UnaryExpr struct {
+	expr
 
 	Operator Token
 	Operand  Expr
 }
 
 type BinaryExpr struct {
-	Located
+	expr
 
 	Operator Token
 	Left     Expr
@@ -23,25 +34,25 @@ type BinaryExpr struct {
 }
 
 type GroupingExpr struct {
-	Located
+	expr
 
 	Inner Expr
 }
 
 type LiteralExpr struct {
-	Located
+	expr
 
 	Literal Token
 }
 
 type VarExpr struct {
-	Located
+	expr
 
 	Name Token
 }
 
 type FuncExpr struct {
-	Located
+	expr
 
 	Name       *Token
 	Parameters []Parameter
@@ -50,29 +61,38 @@ type FuncExpr struct {
 }
 
 type CallExpr struct {
-	Located
+	expr
 
 	Callee    Expr
 	Arguments []Expr
 }
 
-func (e UnaryExpr) anExpr()    {}
-func (e BinaryExpr) anExpr()   {}
-func (e GroupingExpr) anExpr() {}
-func (e LiteralExpr) anExpr()  {}
-func (e VarExpr) anExpr()      {}
-func (e FuncExpr) anExpr()     {}
-func (e CallExpr) anExpr()     {}
+func (e expr) ID() ExprID {
+	return e.id
+}
+
+func (e expr) anExpr() {}
+
+func (id ExprID) String() string {
+	return fmt.Sprintf("EXPR:%v", int(id))
+}
 
 ////////////////////////////////////////////////////////////////////////////////
+
+func newExpr(id ExprID, loc Location) expr {
+	return expr{
+		Located: NewLocated(loc),
+		id:      id,
+	}
+}
 
 func (e LiteralExpr) Value() any {
 	return e.Literal.LiteralValue
 }
 
-func NewUnaryExpr(operator Token, operand Expr, loc Location) UnaryExpr {
+func NewUnaryExpr(id ExprID, operator Token, operand Expr, loc Location) UnaryExpr {
 	return UnaryExpr{
-		Located: NewLocated(loc),
+		expr: newExpr(id, loc),
 
 		Operator: operator,
 		Operand:  operand,
@@ -80,13 +100,14 @@ func NewUnaryExpr(operator Token, operand Expr, loc Location) UnaryExpr {
 }
 
 func NewBinaryExpr(
+	id ExprID,
 	operator Token,
 	left Expr,
 	right Expr,
 	loc Location,
 ) BinaryExpr {
 	return BinaryExpr{
-		Located: NewLocated(loc),
+		expr: newExpr(id, loc),
 
 		Operator: operator,
 		Left:     left,
@@ -94,16 +115,16 @@ func NewBinaryExpr(
 	}
 }
 
-func NewGroupingExpr(inner Expr, loc Location) GroupingExpr {
+func NewGroupingExpr(id ExprID, inner Expr, loc Location) GroupingExpr {
 	return GroupingExpr{
-		Located: NewLocated(loc),
+		expr: newExpr(id, loc),
 
 		Inner: inner,
 	}
 }
 
-func NewLiteralExpr(literal Token) (expr LiteralExpr) {
-	expr.loc = LocationFromToken(literal)
+func NewLiteralExpr(id ExprID, literal Token) (expr LiteralExpr) {
+	expr.expr = newExpr(id, literal.Location())
 	newLiteral := literal
 
 	switch literal.Kind {
@@ -122,15 +143,16 @@ func NewLiteralExpr(literal Token) (expr LiteralExpr) {
 	return
 }
 
-func NewVarExpr(name Token) VarExpr {
+func NewVarExpr(id ExprID, name Token) VarExpr {
 	return VarExpr{
-		Located: NewLocated(LocationFromToken(name)),
+		expr: newExpr(id, name.Location()),
 
 		Name: name,
 	}
 }
 
 func NewFuncExpr(
+	id ExprID,
 	name *Token,
 	parameters []Parameter,
 	returnType TypeExpr,
@@ -138,7 +160,7 @@ func NewFuncExpr(
 	loc Location,
 ) FuncExpr {
 	return FuncExpr{
-		Located: NewLocated(loc),
+		expr: newExpr(id, loc),
 
 		Name:       name,
 		Parameters: parameters,
@@ -147,9 +169,9 @@ func NewFuncExpr(
 	}
 }
 
-func NewCallExpr(callee Expr, arguments []Expr) CallExpr {
+func NewCallExpr(id ExprID, callee Expr, arguments []Expr) CallExpr {
 	return CallExpr{
-		Located: NewLocated(callee.Location()),
+		expr: newExpr(id, callee.Location()),
 
 		Callee:    callee,
 		Arguments: arguments,

@@ -1,58 +1,85 @@
 package syntax
 
+import "fmt"
+
+type TypeExprID int
+
 type TypeExpr interface {
 	aTypeExpr()
+
+	ID() TypeExprID
+
 	Locatable
 }
 
-type UnionTypeExpr struct {
+type typeExpr struct {
 	Located
+
+	id TypeExprID
+}
+
+type UnionTypeExpr struct {
+	typeExpr
 
 	Types []TypeExpr
 }
 
 type NamedTypeExpr struct {
-	Located
+	typeExpr
 
 	Name Token
 }
 
 type FuncTypeExpr struct {
-	Located
+	typeExpr
 
 	ParamsType []TypeExpr
 	ReturnType TypeExpr
 }
 
-func (e UnionTypeExpr) aTypeExpr() {}
-func (e NamedTypeExpr) aTypeExpr() {}
-func (e FuncTypeExpr) aTypeExpr()  {}
+func (e typeExpr) ID() TypeExprID {
+	return e.id
+}
+
+func (e typeExpr) aTypeExpr() {}
+
+func (id TypeExprID) String() string {
+	return fmt.Sprintf("TYPE_EXPR:%v", int(id))
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
-func NewUnionTypeExpr(types []TypeExpr) UnionTypeExpr {
+func newTypeExpr(id TypeExprID, loc Location) typeExpr {
+	return typeExpr{
+		Located: NewLocated(loc),
+		id:      id,
+	}
+}
+
+func NewUnionTypeExpr(id TypeExprID, types []TypeExpr) UnionTypeExpr {
 	return UnionTypeExpr{
-		Located: NewLocated(types[0].Location()),
+		typeExpr: newTypeExpr(id, types[0].Location()),
 
 		Types: types,
 	}
 }
 
-func NewNamedTypeExpr(name Token) NamedTypeExpr {
+func NewNamedTypeExpr(id TypeExprID, name Token) NamedTypeExpr {
 	return NamedTypeExpr{
-		Located: NewLocated(LocationFromToken(name)),
+		typeExpr: newTypeExpr(id, name.Location()),
 
 		Name: name,
 	}
 }
 
 func NewFuncTypeExpr(
+	id TypeExprID,
 	paramsType []TypeExpr,
 	returnType TypeExpr,
 	loc Location,
 ) FuncTypeExpr {
 	return FuncTypeExpr{
-		Located: NewLocated(loc),
+		typeExpr: newTypeExpr(id, loc),
 
 		ParamsType: paramsType,
 		ReturnType: returnType,

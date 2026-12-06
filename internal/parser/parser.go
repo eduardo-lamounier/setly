@@ -10,7 +10,30 @@ import (
 	"github.com/eduardo-lamounier/setly/internal/syntax"
 )
 
+type counter struct {
+	stmts     int
+	exprs     int
+	typeExprs int
+}
+
+func (c counter) NextStmtID() syntax.StmtID {
+	c.stmts++
+	return syntax.StmtID(c.stmts)
+}
+
+func (c counter) NextExprID() syntax.ExprID {
+	c.exprs++
+	return syntax.ExprID(c.exprs)
+}
+
+func (c counter) NextTypeExprID() syntax.TypeExprID {
+	c.typeExprs++
+	return syntax.TypeExprID(c.typeExprs)
+}
+
 type parser struct {
+	counter
+
 	Source string
 	Tokens []syntax.Token
 	Pos    int

@@ -21,7 +21,7 @@ func (p *parser) printStmt() (stmt syntax.Stmt, err *parsingError) {
 	}
 
 	if p.match(syntax.TokenParenR) {
-		stmt = syntax.NewPrintStmt(nil, loc)
+		stmt = syntax.NewPrintStmt(p.NextStmtID(), nil, loc)
 		return
 	}
 
@@ -36,7 +36,7 @@ func (p *parser) printStmt() (stmt syntax.Stmt, err *parsingError) {
 		return
 	}
 
-	stmt = syntax.NewPrintStmt(expr, loc)
+	stmt = syntax.NewPrintStmt(p.NextStmtID(), expr, loc)
 	return
 }
 
@@ -48,7 +48,7 @@ func (p *parser) exprStmt() (stmt syntax.Stmt, err *parsingError) {
 		return
 	}
 
-	stmt = syntax.NewExprStmt(expr)
+	stmt = syntax.NewExprStmt(p.NextStmtID(), expr)
 	return
 }
 
@@ -117,7 +117,7 @@ func (p *parser) ifStmt() (stmt syntax.Stmt, err *parsingError) {
 			return
 		}
 
-		stmt = syntax.NewIfStmt(cond, thenBranch, []syntax.Stmt{elif}, loc)
+		stmt = syntax.NewIfStmt(p.NextStmtID(), cond, thenBranch, []syntax.Stmt{elif}, loc)
 		return
 	}
 
@@ -133,7 +133,7 @@ func (p *parser) ifStmt() (stmt syntax.Stmt, err *parsingError) {
 		}
 	}
 
-	stmt = syntax.NewIfStmt(cond, thenBranch, elseBranch, loc)
+	stmt = syntax.NewIfStmt(p.NextStmtID(), cond, thenBranch, elseBranch, loc)
 	return
 }
 
@@ -158,7 +158,7 @@ func (p *parser) whileStmt() (stmt syntax.Stmt, err *parsingError) {
 		return
 	}
 
-	stmt = syntax.NewWhileStmt(cond, block, loc)
+	stmt = syntax.NewWhileStmt(p.NextStmtID(), cond, block, loc)
 	return
 }
 
@@ -215,7 +215,13 @@ func (p *parser) forStmt() (stmt syntax.Stmt, err *parsingError) {
 		return
 	}
 
-	stmt = syntax.NewForNumStmt(varName, start, limit, step, block, loc)
+	stmt = syntax.NewForNumStmt(
+		p.NextStmtID(),
+		varName,
+		start, limit, step,
+		block,
+		loc,
+	)
 	return
 }
 
@@ -245,14 +251,16 @@ func (p *parser) repeatStmt() (stmt syntax.Stmt, err *parsingError) {
 
 	block = append(
 		block, syntax.NewIfStmt(
+			p.NextStmtID(),
 			cond,
-			[]syntax.Stmt{syntax.NewBreakStmt(loc)},
+			[]syntax.Stmt{syntax.NewBreakStmt(p.NextStmtID(), loc)},
 			nil,
 			loc,
 		),
 	)
 
 	stmt = syntax.NewWhileStmt(
+		p.NextStmtID(),
 		syntax.MakeBooleanLiteral(true, loc),
 		block,
 		loc,
@@ -265,7 +273,7 @@ func (p *parser) returnStmt() (stmt syntax.Stmt, err *parsingError) {
 	loc := p.prev().Location()
 
 	if p.check(syntax.TokenSemicolon) {
-		stmt = syntax.NewReturnStmtAt(nil, loc)
+		stmt = syntax.NewReturnStmtAt(p.NextStmtID(), nil, loc)
 		return
 	}
 
@@ -275,19 +283,19 @@ func (p *parser) returnStmt() (stmt syntax.Stmt, err *parsingError) {
 		return
 	}
 
-	stmt = syntax.NewReturnStmtAt(value, loc)
+	stmt = syntax.NewReturnStmtAt(p.NextStmtID(), value, loc)
 	return
 }
 
 // breakStmt ::= "break" .
 func (p *parser) breakStmt() (stmt syntax.Stmt, err *parsingError) {
-	stmt = syntax.NewBreakStmt(p.prev().Location())
+	stmt = syntax.NewBreakStmt(p.NextStmtID(), p.prev().Location())
 	return
 }
 
 // continueStmt ::= "continue" .
 func (p *parser) continueStmt() (stmt syntax.Stmt, err *parsingError) {
-	stmt = syntax.NewContinueStmt(p.prev().Location())
+	stmt = syntax.NewContinueStmt(p.NextStmtID(), p.prev().Location())
 	return
 }
 
@@ -306,7 +314,11 @@ func (p *parser) assignmentStmt() (stmt syntax.Stmt, err *parsingError) {
 	for p.check(syntax.TokenID) && p.checkNext(syntax.TokenEqual) {
 		stmts = append(
 			stmts,
-			syntax.NewAssignStmt(currentName, syntax.NewVarExpr(p.peek())),
+			syntax.NewAssignStmt(
+				p.NextStmtID(),
+				currentName,
+				syntax.NewVarExpr(p.NextExprID(), p.peek()),
+			),
 		)
 		currentName = p.peek()
 
@@ -322,7 +334,7 @@ func (p *parser) assignmentStmt() (stmt syntax.Stmt, err *parsingError) {
 
 	stmts = append(
 		stmts,
-		syntax.NewAssignStmt(currentName, value),
+		syntax.NewAssignStmt(p.NextStmtID(), currentName, value),
 	)
 
 	// If there is:
@@ -331,7 +343,7 @@ func (p *parser) assignmentStmt() (stmt syntax.Stmt, err *parsingError) {
 	// so we reverse 'stmts' to get the assignments from right to left:
 	slices.Reverse(stmts)
 
-	stmt = syntax.NewBlockStmt(stmts, loc)
+	stmt = syntax.NewBlockStmt(p.NextStmtID(), stmts, loc)
 	return
 }
 
@@ -350,7 +362,7 @@ func (p *parser) stmt() (stmt syntax.Stmt, err *parsingError) {
 			return
 		}
 
-		stmt = syntax.NewBlockStmt(stmts, loc)
+		stmt = syntax.NewBlockStmt(p.NextStmtID(), stmts, loc)
 	case p.match(syntax.TokenIf):
 		return p.ifStmt()
 	case p.match(syntax.TokenWhile):
