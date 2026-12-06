@@ -163,6 +163,9 @@ func (c *checker) inferBinaryExpr(
 	return
 }
 
+func teste(x int, y string) {
+}
+
 func (c *checker) inferCallExpr(
 	expr syntax.CallExpr, valueIsUsed bool,
 ) (typ types.Type, err *typeError) {
@@ -174,6 +177,28 @@ func (c *checker) inferCallExpr(
 
 	switch calleeType := calleeType.(type) {
 	case types.Func:
+		if len(expr.Arguments) < len(calleeType.ParamsType) {
+			c.reportErrorAt(
+				fmt.Sprintf(
+					"Not enough arguments in function call. Expected %d, got %d.",
+					len(calleeType.ParamsType), len(expr.Arguments),
+				),
+				expr.Location(),
+			)
+			err = &typeError{}
+			return
+		} else if len(expr.Arguments) > len(calleeType.ParamsType) {
+			c.reportErrorAt(
+				fmt.Sprintf(
+					"Too many arguments in function call. Expected %d, got %d.",
+					len(calleeType.ParamsType), len(expr.Arguments),
+				),
+				expr.Location(),
+			)
+			err = &typeError{}
+			return
+		}
+
 		for i, argument := range expr.Arguments {
 			var argType types.Type
 			argType, err = c.inferExpr(argument, true)
