@@ -37,6 +37,12 @@ type FuncTypeExpr struct {
 	ReturnType TypeExpr
 }
 
+type GroupingTypeExpr struct {
+	typeExpr
+
+	Inner TypeExpr
+}
+
 var currTypeExprID = 0
 
 func newTypeExprID() TypeExprID {
@@ -89,5 +95,13 @@ func NewFuncTypeExpr(
 
 		ParamsType: paramsType,
 		ReturnType: returnType,
+	}
+}
+
+func NewGroupingTypeExpr(inner TypeExpr, loc Location) GroupingTypeExpr {
+	return GroupingTypeExpr{
+		typeExpr: newTypeExpr(loc),
+
+		Inner: inner,
 	}
 }
