@@ -16,7 +16,7 @@ type checker struct {
 	Context  *context
 	BadStmts map[syntax.StmtID]struct{}
 	Vars     map[any]int
-	Types    map[syntax.TypeExpr]int
+	Types    map[syntax.TypeExprID]int
 
 	HadError    bool
 	Diagnostics []diagnostics.Diagnostic
@@ -44,7 +44,7 @@ type typeError struct{}
 func (c checker) elaborateType(typeExpr syntax.TypeExpr) (typ types.Type) {
 	switch typeExpr := typeExpr.(type) {
 	case syntax.NamedTypeExpr:
-		typ = c.Context.accessTypeAt(typeExpr.Name.Lexeme, c.Types[typeExpr])
+		typ = c.Context.accessTypeAt(typeExpr.Name.Lexeme, c.Types[typeExpr.ID()])
 	case syntax.UnionTypeExpr:
 		unionTypes := make([]types.Type, len(typeExpr.Types))
 		for i, unionTypeExpr := range typeExpr.Types {
@@ -581,7 +581,7 @@ func Check(
 	stmts []syntax.Stmt,
 	badStmts map[syntax.StmtID]struct{},
 	vars map[any]int,
-	types map[syntax.TypeExpr]int,
+	types map[syntax.TypeExprID]int,
 ) (bool, []diagnostics.Diagnostic) {
 	c := checker{
 		Source:   source,

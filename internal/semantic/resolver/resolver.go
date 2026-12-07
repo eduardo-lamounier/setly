@@ -34,7 +34,7 @@ type resolver struct {
 	// doesn't try to check it afterwards.
 	BadStmts    map[syntax.StmtID]struct{}
 	Vars        map[any]int
-	Types       map[syntax.TypeExpr]int
+	Types       map[syntax.TypeExprID]int
 	HadError    bool
 	Diagnostics []diagnostics.Diagnostic
 }
@@ -186,7 +186,7 @@ func (r *resolver) resolveType(
 ) *resolvingError {
 	for i, scope := range r.Scopes.TopToBottom() {
 		if _, ok := scope.Types[name.Lexeme]; ok {
-			r.Types[typeExpr] = r.Scopes.Count() - i - 1
+			r.Types[typeExpr.ID()] = r.Scopes.Count() - i - 1
 			return nil
 		}
 	}
@@ -411,7 +411,7 @@ func Resolve(
 	source string, stmts []syntax.Stmt, badStmts map[syntax.StmtID]struct{},
 ) (
 	vars map[any]int,
-	types map[syntax.TypeExpr]int,
+	types map[syntax.TypeExprID]int,
 	hadError bool,
 	ds []diagnostics.Diagnostic,
 ) {
@@ -421,7 +421,7 @@ func Resolve(
 		Scopes:   stack.New(global),
 		BadStmts: badStmts,
 		Vars:     make(map[any]int),
-		Types:    make(map[syntax.TypeExpr]int),
+		Types:    make(map[syntax.TypeExprID]int),
 	}
 
 	r.defineType("number")
