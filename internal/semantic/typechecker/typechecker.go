@@ -71,7 +71,19 @@ func (c checker) elaborateType(typeExpr syntax.TypeExpr) (typ types.Type) {
 			unionTypes = slices.Insert(unionTypes, i, unionType...)
 		}
 
-		// TODO: Remove duplicate types
+		toRemove = make(map[int]struct{})
+
+		for i, unionType := range unionTypes {
+			for j, t := range unionTypes[i+1:] {
+				if unionType.Equals(t) {
+					toRemove[i+j] = struct{}{}
+				}
+			}
+		}
+
+		for i := range toRemove {
+			unionTypes = slices.Delete(unionTypes, i, i+1)
+		}
 
 		typ = types.NewUnion(unionTypes...)
 	case syntax.FuncTypeExpr:
