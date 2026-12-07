@@ -226,6 +226,17 @@ func (i *interpreter) evaluate(
 		}
 
 		return i.callFunction(function, arguments)
+	case syntax.TypeAssertExpr:
+		// TODO: Keep track of the type expected for variables so that something
+		// like:
+		// ---
+		// let x: number | string = "abc"
+		// let x' = x :: number
+		// ---
+		// can fail at runtime since the interpreter would know that 'x' holds a
+		// string and not a number.
+
+		return i.evaluate(expr.Value)
 	default:
 		panic("Not implemented expr kind to evaluate.")
 	}
