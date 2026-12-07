@@ -15,7 +15,7 @@ type checker struct {
 	Source   string
 	Context  *context
 	BadStmts map[syntax.StmtID]struct{}
-	Vars     map[any]int
+	Vars     map[int]int
 	Types    map[syntax.TypeExprID]int
 
 	HadError    bool
@@ -317,7 +317,7 @@ func (c *checker) inferExpr(
 	case syntax.GroupingExpr:
 		typ, err = c.inferExpr(expr.Inner, valueIsUsed)
 	case syntax.VarExpr:
-		typ = c.Context.accessVarAt(expr.Name.Lexeme, c.Vars[expr])
+		typ = c.Context.accessVarAt(expr.Name.Lexeme, c.Vars[int(expr.ID())])
 	case syntax.CallExpr:
 		typ, err = c.inferCallExpr(expr, valueIsUsed)
 	case syntax.FuncExpr:
@@ -422,7 +422,7 @@ func (c *checker) checkVarStmt(stmt syntax.VarStmt) (err *typeError) {
 }
 
 func (c *checker) checkAssignStmt(stmt syntax.AssignStmt) (err *typeError) {
-	typ := c.Context.accessVarAt(stmt.Name.Lexeme, c.Vars[stmt])
+	typ := c.Context.accessVarAt(stmt.Name.Lexeme, c.Vars[int(stmt.ID())])
 
 	var got types.Type
 	got, err = c.inferExpr(stmt.Value, true)
@@ -580,7 +580,7 @@ func Check(
 	source string,
 	stmts []syntax.Stmt,
 	badStmts map[syntax.StmtID]struct{},
-	vars map[any]int,
+	vars map[int]int,
 	types map[syntax.TypeExprID]int,
 ) (bool, []diagnostics.Diagnostic) {
 	c := checker{

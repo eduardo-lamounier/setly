@@ -11,7 +11,7 @@ import (
 func Analyze(
 	source string,
 	stmts []syntax.Stmt,
-) (vars map[any]int, hadError bool, ds []diagnostics.Diagnostic) {
+) (vars map[int]int, hadError bool, ds []diagnostics.Diagnostic) {
 	badStmts := make(map[syntax.StmtID]struct{})
 
 	vars, types, hadError, ds := resolver.Resolve(source, stmts, badStmts)
