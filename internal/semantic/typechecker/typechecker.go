@@ -322,6 +322,13 @@ func (c *checker) inferExpr(
 		typ, err = c.inferCallExpr(expr, valueIsUsed)
 	case syntax.FuncExpr:
 		typ, err = c.inferFuncExpr(expr)
+	case syntax.TypeAssertExpr:
+		// TODO: Improve this to be more robust. For example, maybe the type checker
+		// could be smart enough to realize this is wrong:
+		// ---
+		// let x = "abc" :: number @ "abc" (string) *cannot possibly* be a number
+
+		typ = c.elaborateType(expr.Type)
 	default:
 		panic("Not implemented expression kind to type check.")
 	}
