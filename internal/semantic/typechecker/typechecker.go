@@ -51,6 +51,28 @@ func (c checker) elaborateType(typeExpr syntax.TypeExpr) (typ types.Type) {
 			unionTypes[i] = c.elaborateType(unionTypeExpr)
 		}
 
+		// Merges unions
+		// e.g. (number | string) | bool => number | string | bool
+
+		toRemove := make(map[int]struct{})
+		toInsert := make(map[int][]types.Type)
+		for i, unionType := range unionTypes {
+			switch unionType := unionType.(type) {
+			case types.Union:
+				toRemove[i] = struct{}{}
+				toInsert[i] = unionType.Types
+			}
+		}
+
+		for i := range toRemove {
+			unionTypes = slices.Delete(unionTypes, i, i+1)
+		}
+		for i, unionType := range toInsert {
+			unionTypes = slices.Insert(unionTypes, i, unionType...)
+		}
+
+		// TODO: Remove duplicate types
+
 		typ = types.NewUnion(unionTypes...)
 	case syntax.FuncTypeExpr:
 		params := make([]types.Type, len(typeExpr.ParamsType))
@@ -64,6 +86,8 @@ func (c checker) elaborateType(typeExpr syntax.TypeExpr) (typ types.Type) {
 		}
 
 		typ = types.NewFunc(params, ret)
+	case syntax.GroupingTypeExpr:
+		return c.elaborateType(typeExpr.Inner)
 	}
 
 	return

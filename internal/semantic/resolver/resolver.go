@@ -227,6 +227,8 @@ func (r *resolver) resolveTypeExpr(
 		if err == nil {
 			err = e
 		}
+	case syntax.GroupingTypeExpr:
+		err = r.resolveTypeExpr(typeExpr.Inner)
 	default:
 		panic("Not implemented type expression kind to resolve.")
 	}
