@@ -166,7 +166,6 @@ func (r *resolver) resolveExpr(expr syntax.Expr) (err *resolvingError) {
 			err = e
 		}
 	case syntax.CallExpr:
-		// TODO: Handle wrong amount of passed arguments
 		err = r.resolveExpr(expr.Callee)
 
 		for _, argument := range expr.Arguments {
