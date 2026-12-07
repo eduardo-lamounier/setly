@@ -67,6 +67,13 @@ type CallExpr struct {
 	Arguments []Expr
 }
 
+type TypeAssertExpr struct {
+	expr
+
+	Value Expr
+	Type  TypeExpr
+}
+
 var currExprID = 0
 
 func newExprID() ExprID {
@@ -180,5 +187,14 @@ func NewCallExpr(callee Expr, arguments []Expr) CallExpr {
 
 		Callee:    callee,
 		Arguments: arguments,
+	}
+}
+
+func NewTypeAssertExpr(value Expr, typ TypeExpr) TypeAssertExpr {
+	return TypeAssertExpr{
+		expr: newExpr(value.Location()),
+
+		Value: value,
+		Type:  typ,
 	}
 }
