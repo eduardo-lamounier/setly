@@ -7,12 +7,14 @@ import (
 
 	"github.com/eduardo-lamounier/setly/internal/runtime"
 	"github.com/eduardo-lamounier/setly/internal/syntax"
+	"github.com/eduardo-lamounier/setly/internal/types"
 )
 
 type interpreter struct {
-	Environment *runtime.Environment
-	Vars        map[int]int
-	Opts        Options
+	Environment     *runtime.Environment
+	Vars            map[int]int
+	ElaboratedTypes map[syntax.TypeExprID]types.Type
+	Opts            Options
 }
 
 type Options struct {
@@ -37,6 +39,31 @@ func (c returnCompletion) completion()   {}
 func (c normalCompletion) completion()   {}
 func (c breakCompletion) completion()    {}
 func (c continueCompletion) completion() {}
+
+func (i interpreter) typeFromValue(value runtime.Value) types.Type {
+	switch value := value.(type) {
+	case runtime.Number:
+		return types.Number{}
+	case runtime.String:
+		return types.String{}
+	case runtime.Bool:
+		return types.Bool{}
+	case runtime.Nil:
+		return types.Nil{}
+	case runtime.Func:
+		paramsType := make([]types.Type, value.Arity())
+		for _, param := range value.Declaration.Parameters {
+			paramsType = append(paramsType, i.ElaboratedTypes[param.Type.ID()])
+		}
+
+		return types.NewFunc(
+			paramsType,
+			i.ElaboratedTypes[value.Declaration.ReturnType.ID()],
+		)
+	}
+
+	panic("Invalid runtime value to get a supported type.")
+}
 
 func (i interpreter) isTruthy(val runtime.Value) bool {
 	switch val := val.(type) {
@@ -226,6 +253,26 @@ func (i *interpreter) evaluate(
 		}
 
 		return i.callFunction(function, arguments)
+	case syntax.TypeAssertExpr:
+		value, err := i.evaluate(expr.Value)
+		if err != nil {
+			return nil, err
+		}
+
+		got := i.typeFromValue(value)
+		typ := i.ElaboratedTypes[expr.Type.ID()]
+
+		if !typ.Accepts(got) {
+			return nil, &runtime.Error{
+				Line: expr.Line(),
+				Message: fmt.Sprintf(
+					"Type assertion failed. Expected %s, got %s.",
+					typ, got,
+				),
+			}
+		}
+
+		return value, nil
 	default:
 		panic("Not implemented expr kind to evaluate.")
 	}
@@ -421,12 +468,14 @@ func (i *interpreter) execute(
 func Interpret(
 	stmts []syntax.Stmt,
 	vars map[int]int,
+	elaboratedTypes map[syntax.TypeExprID]types.Type,
 	opts Options,
 ) *runtime.Error {
 	i := interpreter{
-		Environment: runtime.GlobalEnvironment(),
-		Vars:        vars,
-		Opts:        opts,
+		Environment:     runtime.GlobalEnvironment(),
+		ElaboratedTypes: elaboratedTypes,
+		Vars:            vars,
+		Opts:            opts,
 	}
 
 	for _, stmt := range stmts {

@@ -197,7 +197,11 @@ func (l *lexer) scanToken() {
 	case '|':
 		l.emitToken(syntax.TokenPipe)
 	case ':':
-		l.emitToken(syntax.TokenColon)
+		if l.match(':') {
+			l.emitToken(syntax.TokenColonColon)
+		} else {
+			l.emitToken(syntax.TokenColon)
+		}
 	case ';':
 		l.emitToken(syntax.TokenSemicolon)
 	case '+':

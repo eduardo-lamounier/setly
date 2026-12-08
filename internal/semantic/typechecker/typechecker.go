@@ -18,8 +18,9 @@ type checker struct {
 	Vars     map[int]int
 	Types    map[syntax.TypeExprID]int
 
-	HadError    bool
-	Diagnostics []diagnostics.Diagnostic
+	ElaboratedTypes map[syntax.TypeExprID]types.Type
+	HadError        bool
+	Diagnostics     []diagnostics.Diagnostic
 }
 
 func (c *checker) reportErrorAt(message string, loc syntax.Location) {
@@ -41,7 +42,7 @@ type typeError struct{}
 
 // Converts a [syntax.TypeExpr] type representation to a [types.Type] type
 // representation.
-func (c checker) elaborateType(typeExpr syntax.TypeExpr) (typ types.Type) {
+func (c *checker) elaborateType(typeExpr syntax.TypeExpr) (typ types.Type) {
 	switch typeExpr := typeExpr.(type) {
 	case syntax.NamedTypeExpr:
 		typ = c.Context.accessTypeAt(typeExpr.Name.Lexeme, c.Types[typeExpr.ID()])
@@ -99,9 +100,12 @@ func (c checker) elaborateType(typeExpr syntax.TypeExpr) (typ types.Type) {
 
 		typ = types.NewFunc(params, ret)
 	case syntax.GroupingTypeExpr:
-		return c.elaborateType(typeExpr.Inner)
+		typ = c.elaborateType(typeExpr.Inner)
+	default:
+		panic("Not implemented type expression kind to elaborate.")
 	}
 
+	c.ElaboratedTypes[typeExpr.ID()] = typ
 	return
 }
 
@@ -239,7 +243,7 @@ func (c *checker) inferCallExpr(
 			var argType types.Type
 			argType, err = c.inferExpr(argument, true)
 
-			if assignable(calleeType.ParamsType[i], argType) {
+			if calleeType.ParamsType[i].Accepts(argType) {
 				continue
 			}
 
@@ -322,6 +326,27 @@ func (c *checker) inferExpr(
 		typ, err = c.inferCallExpr(expr, valueIsUsed)
 	case syntax.FuncExpr:
 		typ, err = c.inferFuncExpr(expr)
+	case syntax.TypeAssertExpr:
+		typ = c.elaborateType(expr.Type)
+
+		var got types.Type
+		got, err = c.inferExpr(expr.Value, true)
+
+		if !types.Overlaps(typ, got) {
+			// TODO: If the specified type accepts the gotten type, there is no
+			// check the interpreter would need to do at runtime, so this could be
+			// optimized by marking the expression as "ok".
+
+			c.reportErrorAt(
+				fmt.Sprintf(
+					"Value of type %s can never be a %s.",
+					got, typ,
+				),
+				expr.Value.Location(),
+			)
+			err = &typeError{}
+			return
+		}
 	default:
 		panic("Not implemented expression kind to type check.")
 	}
@@ -346,30 +371,6 @@ func (c *checker) checkBlock(
 	return
 }
 
-func assignable(varType types.Type, valueType types.Type) bool {
-	switch varType := varType.(type) {
-	case types.Union:
-		switch valueType := valueType.(type) {
-		case types.Union:
-			for _, typ := range valueType.Types {
-				if !slices.ContainsFunc(varType.Types, func(t types.Type) bool {
-					return t.Equals(typ)
-				}) {
-					return false
-				}
-			}
-
-			return true
-		default:
-			return slices.ContainsFunc(varType.Types, func(t types.Type) bool {
-				return t.Equals(valueType)
-			})
-		}
-	default:
-		return varType.Equals(valueType)
-	}
-}
-
 func (c *checker) checkVarStmt(stmt syntax.VarStmt) (err *typeError) {
 	typ := c.elaborateType(stmt.Type)
 
@@ -387,7 +388,7 @@ func (c *checker) checkVarStmt(stmt syntax.VarStmt) (err *typeError) {
 	}
 
 	if stmt.Initializer == nil {
-		if !assignable(typ, types.Nil{}) {
+		if !typ.Accepts(types.Nil{}) {
 			c.reportErrorAt(
 				fmt.Sprintf(
 					"'%s' (of type %s) cannot be left uninitialized because it can't "+
@@ -406,7 +407,7 @@ func (c *checker) checkVarStmt(stmt syntax.VarStmt) (err *typeError) {
 		return
 	}
 
-	if !assignable(typ, got) {
+	if !typ.Accepts(got) {
 		c.reportErrorAt(
 			fmt.Sprintf(
 				"Cannot initialize '%s' (of type %s) with value of type %s.",
@@ -427,7 +428,7 @@ func (c *checker) checkAssignStmt(stmt syntax.AssignStmt) (err *typeError) {
 	var got types.Type
 	got, err = c.inferExpr(stmt.Value, true)
 
-	if !assignable(typ, got) {
+	if !typ.Accepts(got) {
 		c.reportErrorAt(
 			fmt.Sprintf(
 				"Cannot assign value of type %s to '%s' (of type %s).",
@@ -554,7 +555,7 @@ func (c *checker) checkStmt(stmt syntax.Stmt, ret types.Type) (err *typeError) {
 		var typ types.Type
 		typ, err = c.inferExpr(stmt.Value, true)
 
-		if !assignable(ret, typ) {
+		if !ret.Accepts(typ) {
 			c.reportErrorAt(
 				fmt.Sprintf(
 					"Cannot use value of type %s as %s in return statement.",
@@ -581,19 +582,20 @@ func Check(
 	stmts []syntax.Stmt,
 	badStmts map[syntax.StmtID]struct{},
 	vars map[int]int,
-	types map[syntax.TypeExprID]int,
-) (bool, []diagnostics.Diagnostic) {
+	_types map[syntax.TypeExprID]int,
+) (map[syntax.TypeExprID]types.Type, bool, []diagnostics.Diagnostic) {
 	c := checker{
-		Source:   source,
-		Context:  globalContext(),
-		BadStmts: badStmts,
-		Vars:     vars,
-		Types:    types,
+		Source:          source,
+		Context:         globalContext(),
+		BadStmts:        badStmts,
+		Vars:            vars,
+		Types:           _types,
+		ElaboratedTypes: make(map[syntax.TypeExprID]types.Type),
 	}
 
 	for _, stmt := range stmts {
 		_ = c.checkStmt(stmt, nil)
 	}
 
-	return c.HadError, c.Diagnostics
+	return c.ElaboratedTypes, c.HadError, c.Diagnostics
 }

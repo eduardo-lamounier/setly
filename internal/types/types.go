@@ -5,13 +5,15 @@ package types
 import (
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 )
 
 type Type interface {
-	typ()
+	aType()
 
 	Equals(other Type) bool
+	Accepts(other Type) bool
 
 	fmt.Stringer
 }
@@ -33,12 +35,12 @@ type Union struct {
 	Types []Type
 }
 
-func (t Number) typ() {}
-func (t String) typ() {}
-func (t Bool) typ()   {}
-func (t Nil) typ()    {}
-func (t Func) typ()   {}
-func (t Union) typ()  {}
+func (t Number) aType() {}
+func (t String) aType() {}
+func (t Bool) aType()   {}
+func (t Nil) aType()    {}
+func (t Func) aType()   {}
+func (t Union) aType()  {}
 
 func (t Number) Equals(other Type) bool {
 	_, ok := other.(Number)
@@ -128,6 +130,45 @@ func (t Union) Equals(other Type) bool {
 	}
 }
 
+func (t Number) Accepts(other Type) bool {
+	return t.Equals(other)
+}
+
+func (t String) Accepts(other Type) bool {
+	return t.Equals(other)
+}
+
+func (t Bool) Accepts(other Type) bool {
+	return t.Equals(other)
+}
+
+func (t Nil) Accepts(other Type) bool {
+	return t.Equals(other)
+}
+
+func (t Union) Accepts(other Type) bool {
+	switch other := other.(type) {
+	case Union:
+		for _, typ := range other.Types {
+			if !slices.ContainsFunc(t.Types, func(t Type) bool {
+				return t.Equals(typ)
+			}) {
+				return false
+			}
+		}
+
+		return true
+	default:
+		return slices.ContainsFunc(t.Types, func(t Type) bool {
+			return t.Equals(other)
+		})
+	}
+}
+
+func (t Func) Accepts(other Type) bool {
+	return t.Equals(other)
+}
+
 func (t Number) String() string {
 	return "number"
 }
@@ -190,4 +231,24 @@ func FromLiteral(literal any) Type {
 	}
 
 	panic("Invalid literal type to get a supported type.")
+}
+
+func Overlaps(a Type, b Type) bool {
+	unionOverlapsWith := func(u Union, typ Type) bool {
+		return slices.ContainsFunc(u.Types, func(t Type) bool {
+			return Overlaps(t, typ)
+		})
+	}
+
+	switch a := a.(type) {
+	case Union:
+		return unionOverlapsWith(a, b)
+	default:
+		switch b := b.(type) {
+		case Union:
+			return unionOverlapsWith(b, a)
+		default:
+			return a.Equals(b)
+		}
+	}
 }

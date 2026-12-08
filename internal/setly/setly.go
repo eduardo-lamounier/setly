@@ -28,14 +28,15 @@ func Run(source string, opts interpreter.Options) error {
 		return fmt.Errorf(errorMessage)
 	}
 
-	vars, hadError, ds := semantic.Analyze(source, stmts)
+	vars, elaboratedTypes, hadError, ds := semantic.Analyze(source, stmts)
 
 	reportAll(ds)
 	if hadError {
 		return fmt.Errorf(errorMessage)
 	}
 
-	if err := interpreter.Interpret(stmts, vars, opts); err != nil {
+	err := interpreter.Interpret(stmts, vars, elaboratedTypes, opts)
+	if err != nil {
 		return err
 	}
 

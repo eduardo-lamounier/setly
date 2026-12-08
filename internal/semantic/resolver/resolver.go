@@ -176,6 +176,13 @@ func (r *resolver) resolveExpr(expr syntax.Expr) (err *resolvingError) {
 				err = e
 			}
 		}
+	case syntax.TypeAssertExpr:
+		err = r.resolveExpr(expr.Value)
+
+		e := r.resolveTypeExpr(expr.Type)
+		if err == nil {
+			err = e
+		}
 	default:
 		panic("Not implemented expression kind to resolve.")
 	}

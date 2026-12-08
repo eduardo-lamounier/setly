@@ -168,7 +168,27 @@ func (p *parser) callExpr() (expr syntax.Expr, err *parsingError) {
 	return
 }
 
-// unaryExpr ::= callExpr | ( ( "-" | "+" ) unaryExpr ) .
+// typeAssertExpr ::= callExpr [ "::" typeExpr ] .
+func (p *parser) typeAssertExpr() (expr syntax.Expr, err *parsingError) {
+	expr, err = p.callExpr()
+	if err != nil {
+		return
+	}
+
+	if p.match(syntax.TokenColonColon) {
+		var typeExpr syntax.TypeExpr
+		typeExpr, err = p.typeExpr()
+		if err != nil {
+			return
+		}
+
+		expr = syntax.NewTypeAssertExpr(expr, typeExpr)
+	}
+
+	return
+}
+
+// unaryExpr ::= typeAssertExpr | ( ( "-" | "+" ) unaryExpr ) .
 func (p *parser) unaryExpr() (expr syntax.Expr, err *parsingError) {
 	if p.match(syntax.TokenMinus, syntax.TokenPlus) {
 		operator := p.prev()
@@ -183,7 +203,7 @@ func (p *parser) unaryExpr() (expr syntax.Expr, err *parsingError) {
 		return
 	}
 
-	return p.callExpr()
+	return p.typeAssertExpr()
 }
 
 // factorExpr ::= unaryExpr { ( "*" | "/" ) unaryExpr } .

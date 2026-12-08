@@ -23,6 +23,7 @@ const (
 	TokenComma
 	TokenDot
 	TokenColon
+	TokenColonColon
 	TokenSemicolon
 
 	TokenNewline
@@ -112,10 +113,11 @@ var lexemeForTokenKind = map[TokenKind]string{
 	TokenBraceL:   "{",
 	TokenBraceR:   "}",
 
-	TokenComma:     ",",
-	TokenDot:       ".",
-	TokenColon:     ":",
-	TokenSemicolon: ";",
+	TokenComma:      ",",
+	TokenDot:        ".",
+	TokenColon:      ":",
+	TokenColonColon: "::",
+	TokenSemicolon:  ";",
 
 	TokenNewline: "\n",
 
@@ -170,10 +172,11 @@ var tokenKindsToString = map[TokenKind]string{
 	TokenBraceL:   "LEFT_BRACE",
 	TokenBraceR:   "RIGHT_BRACE",
 
-	TokenComma:     "COMMA",
-	TokenDot:       "DOT",
-	TokenColon:     "COLON",
-	TokenSemicolon: "SEMICOLON",
+	TokenComma:      "COMMA",
+	TokenDot:        "DOT",
+	TokenColon:      "COLON",
+	TokenColonColon: "COLON_COLON",
+	TokenSemicolon:  "SEMICOLON",
 
 	TokenNewline: "NEWLINE",
 

@@ -70,21 +70,6 @@
   <span class="keyword">print</span>(<span class="string">&quot;x is different than 10.&quot;</span>)
 }</code></pre>
     </section>
-    <section class="example">
-      <div class="explanation">
-        <h2>Type checking</h2>
-        <p>If a variable's value can be one of multiple types, you can use the <code>is</code> keyword to check the type of that value.</p>              
-        <p>In this case, <code>'z' is nil.</code> will be printed.</p>
-      </div>
-      <pre><code><span class="keyword">let</span> z: <span class="type">number</span> | <span class="type">string</span> | <span class="type">nil</span> = <span class="literal">nil</span>
-<span class="keyword">if</span> z <span class="keyword">is</span> <span class="type">number</span> {
-  <span class="keyword">print</span>(<span class="string">&quot;'z' is a number.&quot;</span>)
-} <span class="keyword">elif</span> z <span class="keyword">is</span> <span class="type">string</span> {
-  <span class="keyword">print</span>(<span class="string">&quot;'z' is a string.&quot;</span>)
-} <span class="keyword">else</span> {
-  <span class="keyword">print</span>(<span class="string">&quot;'z' is nil.&quot;</span>)
-}</code></pre>
-    </section>
     <nav class="chapter-nav" aria-label="Chapter navigation">
       <a href="variables.html">← Variables</a>
       <a href="loops.html">Loops →</a>
