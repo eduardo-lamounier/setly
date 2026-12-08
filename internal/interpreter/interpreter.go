@@ -12,7 +12,7 @@ import (
 
 type interpreter struct {
 	Environment     *runtime.Environment
-	Vars            map[any]int
+	Vars            map[int]int
 	ElaboratedTypes map[syntax.TypeExprID]types.Type
 	Opts            Options
 }
@@ -124,9 +124,9 @@ func (i *interpreter) callFunction(
 }
 
 func (i *interpreter) lookUpVar(
-	name syntax.Token, astNode any,
+	name syntax.Token, astNodeID int,
 ) runtime.Value {
-	distance, _ := i.Vars[astNode]
+	distance, _ := i.Vars[astNodeID]
 	return i.Environment.AccessAt(name.Lexeme, distance)
 }
 
@@ -221,7 +221,7 @@ func (i *interpreter) evaluate(
 	case syntax.GroupingExpr:
 		return i.evaluate(expr.Inner)
 	case syntax.VarExpr:
-		return i.lookUpVar(expr.Name, expr), nil
+		return i.lookUpVar(expr.Name, int(expr.ID())), nil
 	case syntax.FuncExpr:
 		return runtime.Func{
 			Declaration: expr,
@@ -327,7 +327,7 @@ func (i *interpreter) execute(
 			return err, nil
 		}
 
-		if distance, ok := i.Vars[stmt]; ok {
+		if distance, ok := i.Vars[int(stmt.ID())]; ok {
 			i.Environment.AssignAt(stmt.Name.Lexeme, value, distance)
 			break
 		}
@@ -467,7 +467,7 @@ func (i *interpreter) execute(
 
 func Interpret(
 	stmts []syntax.Stmt,
-	vars map[any]int,
+	vars map[int]int,
 	elaboratedTypes map[syntax.TypeExprID]types.Type,
 	opts Options,
 ) *runtime.Error {

@@ -1,4 +1,5 @@
-// Package diagnostics TODO: Add package description
+// Package diagnostics Defines types and functions to handle reporting
+// errors and warnings on locations of the source with messages.
 package diagnostics
 
 import (

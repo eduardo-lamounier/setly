@@ -32,9 +32,11 @@ type resolver struct {
 
 	// Stores the statements the resolver found an error so that the type checker
 	// doesn't try to check it afterwards.
-	BadStmts    map[syntax.StmtID]struct{}
-	Vars        map[any]int
-	Types       map[syntax.TypeExpr]int
+	BadStmts map[syntax.StmtID]struct{}
+	// Uses 'int' as key so that both expression and statement IDs can be used.
+	// (requires explicit conversion from 'ExprID' and 'StmtID' to 'int')
+	Vars        map[int]int
+	Types       map[syntax.TypeExprID]int
 	HadError    bool
 	Diagnostics []diagnostics.Diagnostic
 }
@@ -99,11 +101,11 @@ func (r *resolver) defineType(name string) {
 }
 
 func (r *resolver) resolveVar(
-	astNode any, name syntax.Token,
+	astNodeID int, name syntax.Token,
 ) *resolvingError {
 	for i, scope := range r.Scopes.TopToBottom() {
 		if _, ok := scope.Vars[name.Lexeme]; ok {
-			r.Vars[astNode] = r.Scopes.Count() - i - 1
+			r.Vars[astNodeID] = r.Scopes.Count() - i - 1
 			return nil
 		}
 	}
@@ -116,7 +118,7 @@ func (r *resolver) resolveExpr(expr syntax.Expr) (err *resolvingError) {
 	switch expr := expr.(type) {
 	case syntax.LiteralExpr:
 	case syntax.VarExpr:
-		err = r.resolveVar(expr, expr.Name)
+		err = r.resolveVar(int(expr.ID()), expr.Name)
 	case syntax.UnaryExpr:
 		err = r.resolveExpr(expr.Operand)
 	case syntax.BinaryExpr:
@@ -166,7 +168,6 @@ func (r *resolver) resolveExpr(expr syntax.Expr) (err *resolvingError) {
 			err = e
 		}
 	case syntax.CallExpr:
-		// TODO: Handle wrong amount of passed arguments
 		err = r.resolveExpr(expr.Callee)
 
 		for _, argument := range expr.Arguments {
@@ -194,7 +195,7 @@ func (r *resolver) resolveType(
 ) *resolvingError {
 	for i, scope := range r.Scopes.TopToBottom() {
 		if _, ok := scope.Types[name.Lexeme]; ok {
-			r.Types[typeExpr] = r.Scopes.Count() - i - 1
+			r.Types[typeExpr.ID()] = r.Scopes.Count() - i - 1
 			return nil
 		}
 	}
@@ -276,7 +277,7 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 		}
 	case syntax.AssignStmt:
 		err = r.resolveExpr(stmt.Value)
-		e := r.resolveVar(stmt, stmt.Name)
+		e := r.resolveVar(int(stmt.ID()), stmt.Name)
 
 		if err == nil {
 			err = e
@@ -418,8 +419,8 @@ func (r *resolver) resolveAll(stmts []syntax.Stmt) (err *resolvingError) {
 func Resolve(
 	source string, stmts []syntax.Stmt, badStmts map[syntax.StmtID]struct{},
 ) (
-	vars map[any]int,
-	types map[syntax.TypeExpr]int,
+	vars map[int]int,
+	types map[syntax.TypeExprID]int,
 	hadError bool,
 	ds []diagnostics.Diagnostic,
 ) {
@@ -428,8 +429,8 @@ func Resolve(
 		Source:   source,
 		Scopes:   stack.New(global),
 		BadStmts: badStmts,
-		Vars:     make(map[any]int),
-		Types:    make(map[syntax.TypeExpr]int),
+		Vars:     make(map[int]int),
+		Types:    make(map[syntax.TypeExprID]int),
 	}
 
 	r.defineType("number")

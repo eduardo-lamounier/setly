@@ -1,4 +1,6 @@
-// Package semantic TODO: Add package description
+// Package semantic Defines and implements functions for resolving expressions
+// and statements, and checking type rules.
+// Bundles the resolver and type checker together.
 package semantic
 
 import (
@@ -13,7 +15,7 @@ func Analyze(
 	source string,
 	stmts []syntax.Stmt,
 ) (
-	vars map[any]int,
+	vars map[int]int,
 	elaboratedTypes map[syntax.TypeExprID]types.Type,
 	hadError bool,
 	ds []diagnostics.Diagnostic,
