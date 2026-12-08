@@ -1,4 +1,6 @@
-// Package semantic TODO: Add package description
+// Package semantic Defines and implements functions for resolving expressions
+// and statements, and checking type rules.
+// Bundles the resolver and type checker together.
 package semantic
 
 import (
