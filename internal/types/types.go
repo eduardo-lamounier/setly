@@ -9,7 +9,7 @@ import (
 )
 
 type Type interface {
-	typ()
+	aType()
 
 	Equals(other Type) bool
 
@@ -33,12 +33,12 @@ type Union struct {
 	Types []Type
 }
 
-func (t Number) typ() {}
-func (t String) typ() {}
-func (t Bool) typ()   {}
-func (t Nil) typ()    {}
-func (t Func) typ()   {}
-func (t Union) typ()  {}
+func (t Number) aType() {}
+func (t String) aType() {}
+func (t Bool) aType()   {}
+func (t Nil) aType()    {}
+func (t Func) aType()   {}
+func (t Union) aType()  {}
 
 func (t Number) Equals(other Type) bool {
 	_, ok := other.(Number)
