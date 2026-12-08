@@ -18,8 +18,9 @@ type checker struct {
 	Vars     map[any]int
 	Types    map[syntax.TypeExpr]int
 
-	HadError    bool
-	Diagnostics []diagnostics.Diagnostic
+	ElaboratedTypes map[syntax.TypeExprID]types.Type
+	HadError        bool
+	Diagnostics     []diagnostics.Diagnostic
 }
 
 func (c *checker) reportErrorAt(message string, loc syntax.Location) {
@@ -41,7 +42,7 @@ type typeError struct{}
 
 // Converts a [syntax.TypeExpr] type representation to a [types.Type] type
 // representation.
-func (c checker) elaborateType(typeExpr syntax.TypeExpr) (typ types.Type) {
+func (c *checker) elaborateType(typeExpr syntax.TypeExpr) (typ types.Type) {
 	switch typeExpr := typeExpr.(type) {
 	case syntax.NamedTypeExpr:
 		typ = c.Context.accessTypeAt(typeExpr.Name.Lexeme, c.Types[typeExpr])
@@ -99,9 +100,12 @@ func (c checker) elaborateType(typeExpr syntax.TypeExpr) (typ types.Type) {
 
 		typ = types.NewFunc(params, ret)
 	case syntax.GroupingTypeExpr:
-		return c.elaborateType(typeExpr.Inner)
+		typ = c.elaborateType(typeExpr.Inner)
+	default:
+		panic("Not implemented type expression kind to elaborate.")
 	}
 
+	c.ElaboratedTypes[typeExpr.ID()] = typ
 	return
 }
 
@@ -598,19 +602,20 @@ func Check(
 	stmts []syntax.Stmt,
 	badStmts map[syntax.StmtID]struct{},
 	vars map[any]int,
-	types map[syntax.TypeExpr]int,
-) (bool, []diagnostics.Diagnostic) {
+	_types map[syntax.TypeExpr]int,
+) (map[syntax.TypeExprID]types.Type, bool, []diagnostics.Diagnostic) {
 	c := checker{
-		Source:   source,
-		Context:  globalContext(),
-		BadStmts: badStmts,
-		Vars:     vars,
-		Types:    types,
+		Source:          source,
+		Context:         globalContext(),
+		BadStmts:        badStmts,
+		Vars:            vars,
+		Types:           _types,
+		ElaboratedTypes: make(map[syntax.TypeExprID]types.Type),
 	}
 
 	for _, stmt := range stmts {
 		_ = c.checkStmt(stmt, nil)
 	}
 
-	return c.HadError, c.Diagnostics
+	return c.ElaboratedTypes, c.HadError, c.Diagnostics
 }

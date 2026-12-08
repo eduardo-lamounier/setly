@@ -7,12 +7,14 @@ import (
 
 	"github.com/eduardo-lamounier/setly/internal/runtime"
 	"github.com/eduardo-lamounier/setly/internal/syntax"
+	"github.com/eduardo-lamounier/setly/internal/types"
 )
 
 type interpreter struct {
-	Environment *runtime.Environment
-	Vars        map[any]int
-	Opts        Options
+	Environment     *runtime.Environment
+	Vars            map[any]int
+	ElaboratedTypes map[syntax.TypeExprID]types.Type
+	Opts            Options
 }
 
 type Options struct {
@@ -432,12 +434,14 @@ func (i *interpreter) execute(
 func Interpret(
 	stmts []syntax.Stmt,
 	vars map[any]int,
+	elaboratedTypes map[syntax.TypeExprID]types.Type,
 	opts Options,
 ) *runtime.Error {
 	i := interpreter{
-		Environment: runtime.GlobalEnvironment(),
-		Vars:        vars,
-		Opts:        opts,
+		Environment:     runtime.GlobalEnvironment(),
+		ElaboratedTypes: elaboratedTypes,
+		Vars:            vars,
+		Opts:            opts,
 	}
 
 	for _, stmt := range stmts {
