@@ -332,15 +332,7 @@ func (c *checker) inferExpr(
 		var got types.Type
 		got, err = c.inferExpr(expr.Value, true)
 
-		// TODO: Fix overlap edge case. e.g.:
-		// ---
-		// let x: string | number = 10
-		// let y = x :: number | bool
-		// ---
-		// This should be valid, because 'x' may be a number, though currently an
-		// error would be reported in this case.
-
-		if !got.Accepts(typ) && !typ.Accepts(got) {
+		if !types.Overlaps(typ, got) {
 			// TODO: If the specified type accepts the gotten type, there is no
 			// check the interpreter would need to do at runtime, so this could be
 			// optimized by marking the expression as "ok".

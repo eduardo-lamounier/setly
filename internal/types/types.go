@@ -232,3 +232,23 @@ func FromLiteral(literal any) Type {
 
 	panic("Invalid literal type to get a supported type.")
 }
+
+func Overlaps(a Type, b Type) bool {
+	unionOverlapsWith := func(u Union, typ Type) bool {
+		return slices.ContainsFunc(u.Types, func(t Type) bool {
+			return Overlaps(t, typ)
+		})
+	}
+
+	switch a := a.(type) {
+	case Union:
+		return unionOverlapsWith(a, b)
+	default:
+		switch b := b.(type) {
+		case Union:
+			return unionOverlapsWith(b, a)
+		default:
+			return a.Equals(b)
+		}
+	}
+}
