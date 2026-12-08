@@ -341,6 +341,10 @@ func (c *checker) inferExpr(
 		// error would be reported in this case.
 
 		if !got.Accepts(typ) && !typ.Accepts(got) {
+			// TODO: If the specified type accepts the gotten type, there is no
+			// check the interpreter would need to do at runtime, so this could be
+			// optimized by marking the expression as "ok".
+
 			c.reportErrorAt(
 				fmt.Sprintf(
 					"Value of type %s can never be a %s.",
