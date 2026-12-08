@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Learn Setly through short explanations and annotated code examples.">
+  <title>Unions — The Setly Book</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="page">
+    <header>
+      <p class="eyebrow">The Setly Book</p>
+      <h1><a href="index.html">Setly</a><span> / Unions</span></h1>
+      <p class="intro">Unions let you define multiple possible types of values for a variable.</p>
+    </header>
+    <section class="example">
+      <div class="explanation">
+        <h2>Defining and initializing an union</h2>
+        <p>Here, <code>y</code> can hold a value of type <code>number</code>, but it can also be <code>nil</code>.</p>
+        <p>When a variable does not receive an initial value, it defaults to <code>nil</code>. Because of this, if the variable can't be <code>nil</code>, you are required to give it a value.</p>
+      </div>
+      <pre><code><span class="keyword">let</span> y: <span class="type">number</span> | <span class="type">nil</span> <span class="comment">@ Is valid (assigned to nil)</span>
+
+y = <span class="literal">1</span> <span class="comment">@ Is valid</span>
+y = <span class="string">"Hello"</span> <span class="comment">@ Is invalid</span>
+</code></pre>
+    </section>
+    <nav class="chapter-nav" aria-label="Chapter navigation">
+      <a href="functions.html">← Functions</a>
+      <a href="tuples.html">Tuples →</a>
+    </nav>
+    <footer>
+      <p>By Eduardo Lamounier.</p>
+    </footer>
+  </main>
+</body>
+</html>
