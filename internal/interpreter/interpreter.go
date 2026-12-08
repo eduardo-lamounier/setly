@@ -262,7 +262,7 @@ func (i *interpreter) evaluate(
 		got := i.typeFromValue(value)
 		typ := i.ElaboratedTypes[expr.Type.ID()]
 
-		if !got.Equals(typ) {
+		if !typ.Accepts(got) {
 			return nil, &runtime.Error{
 				Line: expr.Line(),
 				Message: fmt.Sprintf(

@@ -332,7 +332,15 @@ func (c *checker) inferExpr(
 		var got types.Type
 		got, err = c.inferExpr(expr.Value, true)
 
-		if !got.Accepts(typ) {
+		// TODO: Fix overlap edge case. e.g.:
+		// ---
+		// let x: string | number = 10
+		// let y = x :: number | bool
+		// ---
+		// This should be valid, because 'x' may be a number, though currently an
+		// error would be reported in this case.
+
+		if !got.Accepts(typ) && !typ.Accepts(got) {
 			c.reportErrorAt(
 				fmt.Sprintf(
 					"Value of type %s can never be a %s.",
