@@ -5,6 +5,7 @@ package types
 import (
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 )
 
@@ -12,6 +13,7 @@ type Type interface {
 	aType()
 
 	Equals(other Type) bool
+	Accepts(other Type) bool
 
 	fmt.Stringer
 }
@@ -126,6 +128,45 @@ func (t Union) Equals(other Type) bool {
 	default:
 		return false
 	}
+}
+
+func (t Number) Accepts(other Type) bool {
+	return t.Equals(other)
+}
+
+func (t String) Accepts(other Type) bool {
+	return t.Equals(other)
+}
+
+func (t Bool) Accepts(other Type) bool {
+	return t.Equals(other)
+}
+
+func (t Nil) Accepts(other Type) bool {
+	return t.Equals(other)
+}
+
+func (t Union) Accepts(other Type) bool {
+	switch other := other.(type) {
+	case Union:
+		for _, typ := range other.Types {
+			if !slices.ContainsFunc(t.Types, func(t Type) bool {
+				return t.Equals(typ)
+			}) {
+				return false
+			}
+		}
+
+		return true
+	default:
+		return slices.ContainsFunc(t.Types, func(t Type) bool {
+			return t.Equals(other)
+		})
+	}
+}
+
+func (t Func) Accepts(other Type) bool {
+	return t.Equals(other)
 }
 
 func (t Number) String() string {

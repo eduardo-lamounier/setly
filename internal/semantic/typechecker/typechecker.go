@@ -243,7 +243,7 @@ func (c *checker) inferCallExpr(
 			var argType types.Type
 			argType, err = c.inferExpr(argument, true)
 
-			if assignable(calleeType.ParamsType[i], argType) {
+			if calleeType.ParamsType[i].Accepts(argType) {
 				continue
 			}
 
@@ -332,7 +332,7 @@ func (c *checker) inferExpr(
 		var got types.Type
 		got, err = c.inferExpr(expr.Value, true)
 
-		if !assignable(got, typ) {
+		if !got.Accepts(typ) {
 			c.reportErrorAt(
 				fmt.Sprintf(
 					"Value of type %s can never be a %s.",
@@ -367,30 +367,6 @@ func (c *checker) checkBlock(
 	return
 }
 
-func assignable(varType types.Type, valueType types.Type) bool {
-	switch varType := varType.(type) {
-	case types.Union:
-		switch valueType := valueType.(type) {
-		case types.Union:
-			for _, typ := range valueType.Types {
-				if !slices.ContainsFunc(varType.Types, func(t types.Type) bool {
-					return t.Equals(typ)
-				}) {
-					return false
-				}
-			}
-
-			return true
-		default:
-			return slices.ContainsFunc(varType.Types, func(t types.Type) bool {
-				return t.Equals(valueType)
-			})
-		}
-	default:
-		return varType.Equals(valueType)
-	}
-}
-
 func (c *checker) checkVarStmt(stmt syntax.VarStmt) (err *typeError) {
 	typ := c.elaborateType(stmt.Type)
 
@@ -408,7 +384,7 @@ func (c *checker) checkVarStmt(stmt syntax.VarStmt) (err *typeError) {
 	}
 
 	if stmt.Initializer == nil {
-		if !assignable(typ, types.Nil{}) {
+		if !typ.Accepts(types.Nil{}) {
 			c.reportErrorAt(
 				fmt.Sprintf(
 					"'%s' (of type %s) cannot be left uninitialized because it can't "+
@@ -427,7 +403,7 @@ func (c *checker) checkVarStmt(stmt syntax.VarStmt) (err *typeError) {
 		return
 	}
 
-	if !assignable(typ, got) {
+	if !typ.Accepts(got) {
 		c.reportErrorAt(
 			fmt.Sprintf(
 				"Cannot initialize '%s' (of type %s) with value of type %s.",
@@ -448,7 +424,7 @@ func (c *checker) checkAssignStmt(stmt syntax.AssignStmt) (err *typeError) {
 	var got types.Type
 	got, err = c.inferExpr(stmt.Value, true)
 
-	if !assignable(typ, got) {
+	if !typ.Accepts(got) {
 		c.reportErrorAt(
 			fmt.Sprintf(
 				"Cannot assign value of type %s to '%s' (of type %s).",
@@ -575,7 +551,7 @@ func (c *checker) checkStmt(stmt syntax.Stmt, ret types.Type) (err *typeError) {
 		var typ types.Type
 		typ, err = c.inferExpr(stmt.Value, true)
 
-		if !assignable(ret, typ) {
+		if !ret.Accepts(typ) {
 			c.reportErrorAt(
 				fmt.Sprintf(
 					"Cannot use value of type %s as %s in return statement.",
