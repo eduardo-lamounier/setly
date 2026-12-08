@@ -40,6 +40,31 @@ func (c normalCompletion) completion()   {}
 func (c breakCompletion) completion()    {}
 func (c continueCompletion) completion() {}
 
+func (i interpreter) typeFromValue(value runtime.Value) types.Type {
+	switch value := value.(type) {
+	case runtime.Number:
+		return types.Number{}
+	case runtime.String:
+		return types.String{}
+	case runtime.Bool:
+		return types.Bool{}
+	case runtime.Nil:
+		return types.Nil{}
+	case runtime.Func:
+		paramsType := make([]types.Type, value.Arity())
+		for _, param := range value.Declaration.Parameters {
+			paramsType = append(paramsType, i.ElaboratedTypes[param.Type.ID()])
+		}
+
+		return types.NewFunc(
+			paramsType,
+			i.ElaboratedTypes[value.Declaration.ReturnType.ID()],
+		)
+	}
+
+	panic("Invalid runtime value to get a supported type.")
+}
+
 func (i interpreter) isTruthy(val runtime.Value) bool {
 	switch val := val.(type) {
 	case runtime.Nil:
@@ -229,16 +254,25 @@ func (i *interpreter) evaluate(
 
 		return i.callFunction(function, arguments)
 	case syntax.TypeAssertExpr:
-		// TODO: Keep track of the type expected for variables so that something
-		// like:
-		// ---
-		// let x: number | string = "abc"
-		// let x' = x :: number
-		// ---
-		// can fail at runtime since the interpreter would know that 'x' holds a
-		// string and not a number.
+		value, err := i.evaluate(expr.Value)
+		if err != nil {
+			return nil, err
+		}
 
-		return i.evaluate(expr.Value)
+		got := i.typeFromValue(value)
+		typ := i.ElaboratedTypes[expr.Type.ID()]
+
+		if !got.Equals(typ) {
+			return nil, &runtime.Error{
+				Line: expr.Line(),
+				Message: fmt.Sprintf(
+					"Type assertion failed. Expected %s, got %s.",
+					typ, got,
+				),
+			}
+		}
+
+		return value, nil
 	default:
 		panic("Not implemented expr kind to evaluate.")
 	}
