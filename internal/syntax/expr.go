@@ -74,11 +74,9 @@ type TypeAssertExpr struct {
 	Type  TypeExpr
 }
 
-var currExprID = 0
-
 func newExprID() ExprID {
-	currExprID++
-	return ExprID(currExprID)
+	currNodeID++
+	return ExprID(currNodeID)
 }
 
 func (e expr) ID() ExprID {

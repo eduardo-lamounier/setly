@@ -90,11 +90,9 @@ type ContinueStmt struct {
 	stmt
 }
 
-var currStmtID = 0
-
 func newStmtID() StmtID {
-	currStmtID++
-	return StmtID(currStmtID)
+	currNodeID++
+	return StmtID(currNodeID)
 }
 
 func (s stmt) ID() StmtID {
