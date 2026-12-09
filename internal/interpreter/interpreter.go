@@ -287,6 +287,29 @@ func (i *interpreter) evaluate(
 		}
 
 		return value, nil
+	case syntax.TypeCheckExpr:
+		value, err := i.evaluate(expr.Value)
+		if err != nil {
+			return nil, err
+		}
+
+		got := i.typeFromValue(value)
+		typ := i.ElaboratedTypes[expr.Type.ID()]
+
+		// TODO: This currently breaks nominal typing:
+		// ---
+		// type MyNumber = number
+		// let x = 10 :: MyNumber
+		// let res = x is number
+		// ---
+		// Currently 'res' would hold 'true', but it should hold 'false' instead,
+		// otherwise it's not actually nominally-typed.
+		//
+		// This happens because 'i.typeFromValue' actually erases the information
+		// about named types: 'x' holds '10', so 'typeFromValue' returns
+		// types.Number instead of types.Named.
+
+		return runtime.Bool(got.Accepts(typ)), nil
 	default:
 		panic("Not implemented expr kind to evaluate.")
 	}
