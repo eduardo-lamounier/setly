@@ -372,7 +372,10 @@ func (c *checker) checkBlock(
 }
 
 func (c *checker) checkVarStmt(stmt syntax.VarStmt) (err *typeError) {
-	typ := c.elaborateType(stmt.Type)
+	var typ types.Type
+	if stmt.Type != nil {
+		typ = c.elaborateType(stmt.Type)
+	}
 
 	define := func() {
 		c.Context.defineVar(stmt.Name.Lexeme, typ)
@@ -388,7 +391,17 @@ func (c *checker) checkVarStmt(stmt syntax.VarStmt) (err *typeError) {
 	}
 
 	if stmt.Initializer == nil {
-		if !typ.Accepts(types.Nil{}) {
+		if typ == nil {
+			// There is no way to infer type with no initializer, so a type should've
+			// been specified.
+			c.reportErrorAt(
+				fmt.Sprintf(
+					"Expected type in definition of '%s' with no initializer.",
+					stmt.Name.Lexeme,
+				),
+				stmt.Name.Location(),
+			)
+		} else if !typ.Accepts(types.Nil{}) {
 			c.reportErrorAt(
 				fmt.Sprintf(
 					"'%s' (of type %s) cannot be left uninitialized because it can't "+
@@ -404,6 +417,11 @@ func (c *checker) checkVarStmt(stmt syntax.VarStmt) (err *typeError) {
 	var got types.Type
 	got, err = c.inferExpr(stmt.Initializer, true)
 	if err != nil {
+		return
+	}
+
+	if typ == nil {
+		typ = got
 		return
 	}
 

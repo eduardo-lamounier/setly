@@ -256,7 +256,10 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 	case syntax.VarStmt:
 		if stmt.Initializer == nil {
 			r.defineVar(stmt.Name.Lexeme)
-			err = r.resolveTypeExpr(stmt.Type)
+
+			if stmt.Type != nil {
+				err = r.resolveTypeExpr(stmt.Type)
+			}
 			break
 		}
 
@@ -271,9 +274,11 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 			r.defineVar(stmt.Name.Lexeme)
 		}
 
-		e := r.resolveTypeExpr(stmt.Type)
-		if err == nil {
-			err = e
+		if stmt.Type != nil {
+			e := r.resolveTypeExpr(stmt.Type)
+			if err == nil {
+				err = e
+			}
 		}
 	case syntax.AssignStmt:
 		err = r.resolveExpr(stmt.Value)
