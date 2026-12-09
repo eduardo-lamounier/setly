@@ -262,6 +262,20 @@ func (i *interpreter) evaluate(
 		got := i.typeFromValue(value)
 		typ := i.ElaboratedTypes[expr.Type.ID()]
 
+		for exit := false; !exit; {
+			switch t := typ.(type) {
+			case types.Named:
+				underlying := t.Underlying
+				if underlying == nil {
+					exit = true
+				} else {
+					typ = underlying
+				}
+			default:
+				exit = true
+			}
+		}
+
 		if !typ.Accepts(got) {
 			return nil, &runtime.Error{
 				Line: expr.Line(),
