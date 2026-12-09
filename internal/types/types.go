@@ -35,12 +35,18 @@ type Union struct {
 	Types []Type
 }
 
+type Named struct {
+	Name       string
+	Underlying Type
+}
+
 func (t Number) aType() {}
 func (t String) aType() {}
 func (t Bool) aType()   {}
 func (t Nil) aType()    {}
 func (t Func) aType()   {}
 func (t Union) aType()  {}
+func (t Named) aType()  {}
 
 func (t Number) Equals(other Type) bool {
 	_, ok := other.(Number)
@@ -130,6 +136,20 @@ func (t Union) Equals(other Type) bool {
 	}
 }
 
+func (t Named) Equals(other Type) bool {
+	switch other := other.(type) {
+	case Named:
+		res := t.Name == other.Name
+		if res && !t.Underlying.Equals(other.Underlying) {
+			panic("Two types of same name should have the same underlying types.")
+		}
+
+		return res
+	default:
+		return false
+	}
+}
+
 func (t Number) Accepts(other Type) bool {
 	return t.Equals(other)
 }
@@ -169,6 +189,10 @@ func (t Func) Accepts(other Type) bool {
 	return t.Equals(other)
 }
 
+func (t Named) Accepts(other Type) bool {
+	return t.Equals(other)
+}
+
 func (t Number) String() string {
 	return "number"
 }
@@ -203,6 +227,10 @@ func (t Union) String() string {
 	return strings.Join(types, " | ")
 }
 
+func (t Named) String() string {
+	return t.Name
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 func NewFunc(params []Type, ret Type) Func {
@@ -216,6 +244,10 @@ func NewUnion(types ...Type) Union {
 	return Union{
 		Types: types,
 	}
+}
+
+func NewNamed(name string, underlying Type) Named {
+	return Named{name, underlying}
 }
 
 func FromLiteral(literal any) Type {
@@ -243,10 +275,14 @@ func Overlaps(a Type, b Type) bool {
 	switch a := a.(type) {
 	case Union:
 		return unionOverlapsWith(a, b)
+	case Named:
+		return Overlaps(a.Underlying, b)
 	default:
 		switch b := b.(type) {
 		case Union:
 			return unionOverlapsWith(b, a)
+		case Named:
+			return Overlaps(b.Underlying, a)
 		default:
 			return a.Equals(b)
 		}

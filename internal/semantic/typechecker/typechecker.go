@@ -569,7 +569,11 @@ func (c *checker) checkStmt(stmt syntax.Stmt, ret types.Type) (err *typeError) {
 
 	case syntax.ContinueStmt, syntax.BreakStmt:
 	case syntax.TypeStmt:
-		c.Context.defineType(stmt.Name.Lexeme, c.elaborateType(stmt.Value))
+		typ := c.elaborateType(stmt.Value)
+		c.Context.defineType(
+			stmt.Name.Lexeme,
+			types.NewNamed(stmt.Name.Lexeme, typ),
+		)
 	default:
 		panic("Not implemented statement kind to type check.")
 	}
