@@ -29,6 +29,7 @@ type normalCompletion struct{}
 
 type returnCompletion struct {
 	Value runtime.Value
+	Type  types.Type
 }
 
 type breakCompletion struct{}
@@ -102,58 +103,63 @@ func (i *interpreter) executeBlock(
 
 func (i *interpreter) callFunction(
 	function runtime.Func, arguments []runtime.Value,
-) (runtime.Value, *runtime.Error) {
+) (runtime.Value, types.Type, *runtime.Error) {
 	environment := runtime.NewEnvironment(function.Closure)
 
-	for i, param := range function.Declaration.Parameters {
-		environment.Define(param.Name.Lexeme, arguments[i])
+	for idx, param := range function.Declaration.Parameters {
+		paramType := i.ElaboratedTypes[param.Type.ID()]
+		environment.Define(param.Name.Lexeme, paramType, arguments[idx])
 	}
 
 	err, ret := i.executeBlock(function.Declaration.Body, environment)
 
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
+	var v runtime.Value
+	var t types.Type
 	switch ret := ret.(type) {
 	case returnCompletion:
-		return ret.Value, nil
+		v, t = ret.Value, ret.Type
 	default:
-		return runtime.Nil{}, nil
+		v, t = runtime.Nil{}, types.Nil{}
 	}
+
+	return v, t, nil
 }
 
 func (i *interpreter) lookUpVar(
 	name syntax.Token, astNodeID int,
-) runtime.Value {
+) (runtime.Value, types.Type) {
 	distance, _ := i.Vars[astNodeID]
 	return i.Environment.AccessAt(name.Lexeme, distance)
 }
 
 func (i *interpreter) evaluate(
 	expr syntax.Expr,
-) (runtime.Value, *runtime.Error) {
+) (runtime.Value, types.Type, *runtime.Error) {
 	switch expr := expr.(type) {
 	case syntax.UnaryExpr:
-		op, err := i.evaluate(expr.Operand)
+		op, typ, err := i.evaluate(expr.Operand)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 
 		switch expr.Operator.Kind {
 		case syntax.TokenNot:
-			return runtime.Bool(!i.isTruthy(op)), nil
+			return runtime.Bool(!i.isTruthy(op)), types.Bool{}, nil
 		case syntax.TokenMinus:
-			return -op.(runtime.Number), nil
+			return -op.(runtime.Number), typ, nil
 		case syntax.TokenPlus:
-			return op.(runtime.Number), nil
+			return op.(runtime.Number), typ, nil
 		default:
 			panic("Some unary operator not implemented.")
 		}
 	case syntax.BinaryExpr:
-		l, err := i.evaluate(expr.Left)
+		l, lty, err := i.evaluate(expr.Left)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 
 		// Returns early in logical expressions depending on what the left side
@@ -161,83 +167,94 @@ func (i *interpreter) evaluate(
 		switch expr.Operator.Kind {
 		case syntax.TokenOr:
 			if i.isTruthy(l) {
-				return l, nil
+				return l, lty, nil
 			}
 		case syntax.TokenAnd:
 			if !i.isTruthy(l) {
-				return l, nil
+				return l, lty, nil
 			}
 		}
 
-		r, err := i.evaluate(expr.Right)
+		r, rty, err := i.evaluate(expr.Right)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 
 		switch expr.Operator.Kind {
 		case syntax.TokenOr:
 			// left side is "falsy" if we got here
-			return r, nil
+			return r, rty, nil
 		case syntax.TokenAnd:
 			// left side is "truthy" if we got here
-			return r, nil
+			return r, rty, nil
 		case syntax.TokenPlus:
 			switch l.(type) {
 			case runtime.Number:
-				return l.(runtime.Number) + r.(runtime.Number), nil
+				return l.(runtime.Number) + r.(runtime.Number), lty, nil
 			case runtime.String:
-				return l.(runtime.String) + r.(runtime.String), nil
+				return l.(runtime.String) + r.(runtime.String), lty, nil
 			}
 		case syntax.TokenMinus:
-			return l.(runtime.Number) - r.(runtime.Number), nil
+			return l.(runtime.Number) - r.(runtime.Number), lty, nil
 		case syntax.TokenStar:
-			return l.(runtime.Number) * r.(runtime.Number), nil
+			return l.(runtime.Number) * r.(runtime.Number), lty, nil
 		case syntax.TokenSlash:
 			if r.(runtime.Number) == 0 {
-				return nil, &runtime.Error{
+				return nil, nil, &runtime.Error{
 					Line:    expr.Line(),
 					Message: "Attempted division by zero.",
 				}
 			}
 
-			return l.(runtime.Number) / r.(runtime.Number), nil
+			return l.(runtime.Number) / r.(runtime.Number), lty, nil
 		case syntax.TokenGreater:
-			return runtime.Bool(l.(runtime.Number) > r.(runtime.Number)), nil
+			return runtime.Bool(l.(runtime.Number) > r.(runtime.Number)),
+				types.Bool{},
+				nil
 		case syntax.TokenLess:
-			return runtime.Bool(l.(runtime.Number) < r.(runtime.Number)), nil
+			return runtime.Bool(l.(runtime.Number) < r.(runtime.Number)),
+				types.Bool{},
+				nil
 		case syntax.TokenGreaterEqual:
-			return runtime.Bool(l.(runtime.Number) >= r.(runtime.Number)), nil
+			return runtime.Bool(l.(runtime.Number) >= r.(runtime.Number)),
+				types.Bool{},
+				nil
 		case syntax.TokenLessEqual:
-			return runtime.Bool(l.(runtime.Number) <= r.(runtime.Number)), nil
+			return runtime.Bool(l.(runtime.Number) <= r.(runtime.Number)),
+				types.Bool{},
+				nil
 		case syntax.TokenEqualEqual:
-			return runtime.Bool(l == r), nil
+			return runtime.Bool(l == r), types.Bool{}, nil
 		case syntax.TokenTildeEqual:
-			return runtime.Bool(l != r), nil
+			return runtime.Bool(l != r), types.Bool{}, nil
 		}
 
 		panic("Some binary operator not implemented.")
 	case syntax.LiteralExpr:
-		return runtime.ValueFromLiteral(expr.Value()), nil
+		v := runtime.ValueFromLiteral(expr.Value())
+		return v, i.typeFromValue(v), nil
 	case syntax.GroupingExpr:
 		return i.evaluate(expr.Inner)
 	case syntax.VarExpr:
-		return i.lookUpVar(expr.Name, int(expr.ID())), nil
+		value, typ := i.lookUpVar(expr.Name, int(expr.ID()))
+		return value, typ, nil
 	case syntax.FuncExpr:
-		return runtime.Func{
+		v := runtime.Func{
 			Declaration: expr,
 			Closure:     i.Environment,
-		}, nil
+		}
+		return v, i.typeFromValue(v), nil
 	case syntax.CallExpr:
-		callee, err := i.evaluate(expr.Callee)
+		callee, _, err := i.evaluate(expr.Callee)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 
 		var arguments []runtime.Value
 		for _, argument := range expr.Arguments {
-			v, err := i.evaluate(argument)
+			v, _, err := i.evaluate(argument)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 
 			arguments = append(arguments, v)
@@ -254,30 +271,29 @@ func (i *interpreter) evaluate(
 
 		return i.callFunction(function, arguments)
 	case syntax.TypeAssertExpr:
-		value, err := i.evaluate(expr.Value)
+		value, got, err := i.evaluate(expr.Value)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 
-		got := i.typeFromValue(value)
 		typ := i.ElaboratedTypes[expr.Type.ID()]
 
+		underlying := typ
 		for exit := false; !exit; {
-			switch t := typ.(type) {
+			switch t := underlying.(type) {
 			case types.Named:
-				underlying := t.Underlying
-				if underlying == nil {
+				if t.Underlying == nil {
 					exit = true
 				} else {
-					typ = underlying
+					underlying = t.Underlying
 				}
 			default:
 				exit = true
 			}
 		}
 
-		if !typ.Accepts(got) {
-			return nil, &runtime.Error{
+		if !underlying.Accepts(got) {
+			return nil, nil, &runtime.Error{
 				Line: expr.Line(),
 				Message: fmt.Sprintf(
 					"Type assertion failed. Expected %s, got %s.",
@@ -286,30 +302,16 @@ func (i *interpreter) evaluate(
 			}
 		}
 
-		return value, nil
+		return value, typ, nil
 	case syntax.TypeCheckExpr:
-		value, err := i.evaluate(expr.Value)
+		_, got, err := i.evaluate(expr.Value)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 
-		got := i.typeFromValue(value)
 		typ := i.ElaboratedTypes[expr.Type.ID()]
 
-		// TODO: This currently breaks nominal typing:
-		// ---
-		// type MyNumber = number
-		// let x = 10 :: MyNumber
-		// let res = x is number
-		// ---
-		// Currently 'res' would hold 'true', but it should hold 'false' instead,
-		// otherwise it's not actually nominally-typed.
-		//
-		// This happens because 'i.typeFromValue' actually erases the information
-		// about named types: 'x' holds '10', so 'typeFromValue' returns
-		// types.Number instead of types.Named.
-
-		return runtime.Bool(got.Accepts(typ)), nil
+		return runtime.Bool(got.Accepts(typ)), types.Bool{}, nil
 	default:
 		panic("Not implemented expr kind to evaluate.")
 	}
@@ -330,50 +332,53 @@ func (i *interpreter) execute(
 			return nil, normalCompletion{}
 		}
 
-		value, err := i.evaluate(stmt.Expr)
+		value, _, err := i.evaluate(stmt.Expr)
 		if err != nil {
 			return err, nil
 		}
 
 		fmt.Println(value.Stringify())
 	case syntax.ExprStmt:
-		value, err := i.evaluate(stmt.Expr)
+		value, _, err := i.evaluate(stmt.Expr)
 		if err != nil {
 			return err, nil
 		}
 
 		if i.Opts.ShowExprStmtsResults {
+			// TODO: Decide whether to show or not the type of the evaluated value.
 			fmt.Println(value)
 		}
 	case syntax.VarStmt:
 		var value runtime.Value = runtime.Nil{}
+		var typ types.Type = types.Nil{}
+
 		if stmt.Initializer != nil {
 			var err *runtime.Error
 
-			value, err = i.evaluate(stmt.Initializer)
+			value, typ, err = i.evaluate(stmt.Initializer)
 			if err != nil {
 				return err, nil
 			}
 		}
 
-		i.Environment.Define(stmt.Name.Lexeme, value)
+		i.Environment.Define(stmt.Name.Lexeme, typ, value)
 	case syntax.TypeStmt:
 	case syntax.AssignStmt:
-		value, err := i.evaluate(stmt.Value)
+		value, typ, err := i.evaluate(stmt.Value)
 		if err != nil {
 			return err, nil
 		}
 
 		if distance, ok := i.Vars[int(stmt.ID())]; ok {
-			i.Environment.AssignAt(stmt.Name.Lexeme, value, distance)
+			i.Environment.AssignAt(stmt.Name.Lexeme, typ, value, distance)
 			break
 		}
 
-		runtime.GlobalEnvironment().Assign(stmt.Name.Lexeme, value)
+		runtime.GlobalEnvironment().Assign(stmt.Name.Lexeme, typ, value)
 	case syntax.BlockStmt:
 		return i.executeBlock(stmt.Stmts, runtime.NewEnvironment(i.Environment))
 	case syntax.IfStmt:
-		condition, err := i.evaluate(stmt.Condition)
+		condition, _, err := i.evaluate(stmt.Condition)
 		if err != nil {
 			return err, nil
 		}
@@ -399,7 +404,7 @@ func (i *interpreter) execute(
 		return nil, compl
 	case syntax.WhileStmt:
 		for {
-			cond, err := i.evaluate(stmt.Condition)
+			cond, _, err := i.evaluate(stmt.Condition)
 			if err != nil {
 				return err, nil
 			}
@@ -431,28 +436,33 @@ func (i *interpreter) execute(
 		i.Environment = runtime.NewEnvironment(i.Environment)
 		defer func() { i.Environment = prev }()
 
-		start, err := i.evaluate(stmt.Start)
+		start, _, err := i.evaluate(stmt.Start)
 		if err != nil {
 			return err, nil
 		}
 
-		i.Environment.Define(stmt.Var.Lexeme, start)
+		i.Environment.Define(stmt.Var.Lexeme, types.Number{}, start)
 
-		limit, err := i.evaluate(stmt.Limit)
+		limit, _, err := i.evaluate(stmt.Limit)
 		if err != nil {
 			return err, nil
 		}
 
-		step, err := i.evaluate(stmt.Step)
+		step, _, err := i.evaluate(stmt.Step)
 		if err != nil {
 			return err, nil
 		}
 
 		isUpperLimit := limit.(runtime.Number) > start.(runtime.Number)
 
+		getControlVar := func() runtime.Number {
+			v, _ := i.Environment.Access(stmt.Var.Lexeme)
+			return v.(runtime.Number)
+		}
+
 		// non-inclusive
 		stop := func() bool {
-			controlVar := i.Environment.Access(stmt.Var.Lexeme).(runtime.Number)
+			controlVar := getControlVar()
 			if isUpperLimit {
 				return controlVar >= limit.(runtime.Number)
 			} else {
@@ -461,7 +471,7 @@ func (i *interpreter) execute(
 		}
 
 		for !stop() {
-			controlVar := i.Environment.Access(stmt.Var.Lexeme).(runtime.Number)
+			controlVar := getControlVar()
 
 			err, compl := i.executeBlock(
 				stmt.Block, runtime.NewEnvironment(i.Environment),
@@ -478,19 +488,23 @@ func (i *interpreter) execute(
 				return nil, compl
 			}
 
-			i.Environment.Assign(stmt.Var.Lexeme, controlVar+step.(runtime.Number))
+			i.Environment.Assign(
+				stmt.Var.Lexeme,
+				types.Number{},
+				controlVar+step.(runtime.Number),
+			)
 		}
 	case syntax.ReturnStmt:
 		if stmt.Value == nil {
 			return nil, returnCompletion{Value: runtime.Nil{}}
 		}
 
-		v, err := i.evaluate(stmt.Value)
+		v, t, err := i.evaluate(stmt.Value)
 		if err != nil {
 			return err, nil
 		}
 
-		return nil, returnCompletion{Value: v}
+		return nil, returnCompletion{Value: v, Type: t}
 	case syntax.BreakStmt:
 		return nil, breakCompletion{}
 	case syntax.ContinueStmt:
