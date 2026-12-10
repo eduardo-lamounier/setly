@@ -347,6 +347,25 @@ func (c *checker) inferExpr(
 			err = &typeError{}
 			return
 		}
+	case syntax.TypeCheckExpr:
+		typ = c.elaborateType(expr.Type)
+
+		var got types.Type
+		got, err = c.inferExpr(expr.Value, true)
+
+		if !got.Accepts(typ) {
+			c.reportErrorAt(
+				fmt.Sprintf(
+					"Value of type %s can never be a %s.",
+					got, typ,
+				),
+				expr.Value.Location(),
+			)
+			err = &typeError{}
+			return
+		}
+
+		typ = types.Bool{}
 	default:
 		panic("Not implemented expression kind to type check.")
 	}

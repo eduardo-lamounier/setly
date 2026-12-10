@@ -250,9 +250,31 @@ func (p *parser) termExpr() (expr syntax.Expr, err *parsingError) {
 	return
 }
 
-// comparisonExpr ::= termExpr { ( ">" | "<" | ">=" | "<=" ) termExpr } .
-func (p *parser) comparisonExpr() (expr syntax.Expr, err *parsingError) {
+// typeCheckExpr ::= termExpr [ "is" typeExpr ] .
+func (p *parser) typeCheckExpr() (expr syntax.Expr, err *parsingError) {
 	expr, err = p.termExpr()
+	if err != nil {
+		return
+	}
+
+	if p.match(syntax.TokenIs) {
+		var typ syntax.TypeExpr
+		typ, err = p.typeExpr()
+		if err != nil {
+			return
+		}
+
+		expr = syntax.NewTypeCheckExpr(expr, typ)
+	}
+
+	return
+}
+
+// comparisonExpr ::= typeCheckExpr {
+// ( ">" | "<" | ">=" | "<=" ) typeCheckExpr
+// } .
+func (p *parser) comparisonExpr() (expr syntax.Expr, err *parsingError) {
+	expr, err = p.typeCheckExpr()
 	if err != nil {
 		return
 	}
@@ -263,7 +285,7 @@ func (p *parser) comparisonExpr() (expr syntax.Expr, err *parsingError) {
 		operator := p.prev()
 
 		var right syntax.Expr
-		right, err = p.termExpr()
+		right, err = p.typeCheckExpr()
 		if err != nil {
 			return
 		}

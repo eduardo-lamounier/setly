@@ -67,6 +67,7 @@ const (
 	TokenFunc
 	TokenReturn
 	TokenLet
+	TokenIs
 	TokenType
 
 	TokenEOF
@@ -98,6 +99,7 @@ var KeywordForLexeme = map[string]TokenKind{
 	"func":     TokenFunc,
 	"return":   TokenReturn,
 	"let":      TokenLet,
+	"is":       TokenIs,
 	"type":     TokenType,
 	"until":    TokenUntil,
 	"by":       TokenBy,
@@ -159,6 +161,7 @@ var lexemeForTokenKind = map[TokenKind]string{
 	TokenFunc:     "func",
 	TokenReturn:   "return",
 	TokenLet:      "let",
+	TokenIs:       "is",
 	TokenType:     "type",
 
 	TokenEOF: "",
@@ -220,6 +223,7 @@ var tokenKindsToString = map[TokenKind]string{
 	TokenFunc:     "FUNC",
 	TokenReturn:   "RETURN",
 	TokenLet:      "LET",
+	TokenIs:       "IS",
 	TokenType:     "TYPE",
 
 	TokenEOF: "EOF",
