@@ -60,27 +60,6 @@ func (p *parser) literalTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError)
 	}
 }
 
-func (p *parser) groupingTypeExpr() (
-	typeExpr syntax.TypeExpr,
-	err *parsingError,
-) {
-	loc := p.prev().Location()
-
-	typeExpr, err = p.typeExpr()
-	if err != nil {
-		return
-	}
-
-	if p.expect(syntax.TokenParenR) == nil {
-		err = &parsingError{}
-		return
-	}
-
-	typeExpr = syntax.NewGroupingTypeExpr(typeExpr, loc)
-	return
-}
-
-// primaryTypeExpr ::= literalTypeExpr | namedTypeExpr | groupingTypeExpr .
 //
 // namedTypeExpr ::= ID | NIL .
 // groupingTypeExpr ::= "(" typeExpr ")" .
@@ -89,7 +68,19 @@ func (p *parser) primaryTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError)
 	case p.match(syntax.TokenID, syntax.TokenNil):
 		typeExpr = syntax.NewNamedTypeExpr(p.prev())
 	case p.match(syntax.TokenParenL):
-		return p.groupingTypeExpr()
+		loc := p.prev().Location()
+
+		typeExpr, err = p.typeExpr()
+		if err != nil {
+			return
+		}
+
+		if p.expect(syntax.TokenParenR) == nil {
+			err = &parsingError{}
+			return
+		}
+
+		typeExpr = syntax.NewGroupingTypeExpr(typeExpr, loc)
 	default:
 		return p.literalTypeExpr()
 	}
