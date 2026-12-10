@@ -353,7 +353,7 @@ func (c *checker) inferExpr(
 		var got types.Type
 		got, err = c.inferExpr(expr.Value, true)
 
-		if !types.Overlaps(typ, got) {
+		if !got.Accepts(typ) {
 			c.reportErrorAt(
 				fmt.Sprintf(
 					"Value of type %s can never be a %s.",
