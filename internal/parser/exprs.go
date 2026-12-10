@@ -46,12 +46,17 @@ func (p *parser) paramsList() (
 	return
 }
 
-// primaryExpr ::= functionExpr | varExpr | literalExpr | groupingExpr .
+// primaryExpr ::= functionExpr
+// | varExpr
+// | literalExpr
+// | groupingExpr
+// | tupleExpr .
 //
 // functionExpr ::= "func" "(" paramsList ")" [ "->" typeExpr ] blockStmt .
 // varExpr      ::= ID .
 // literalExpr  ::= "nil" | "false" | "true" | STRING | NUMBER .
 // groupingExpr ::= "(" expr ")" .
+// tupleExpr    ::= "(" expr "," [ expr { "," expr } [ "," ] ] ")" .
 func (p *parser) primaryExpr() (expr syntax.Expr, err *parsingError) {
 	if p.match(syntax.TokenFunc) {
 		loc := p.prev().Location()
@@ -110,12 +115,52 @@ func (p *parser) primaryExpr() (expr syntax.Expr, err *parsingError) {
 			return
 		}
 
-		if p.expect(syntax.TokenParenR) == nil {
+		// e.g. (10)
+		if p.match(syntax.TokenParenR) {
+			expr = syntax.NewGroupingExpr(expr, loc)
+			return
+		}
+
+		if p.expect(syntax.TokenComma) == nil {
 			err = &parsingError{}
 			return
 		}
 
-		expr = syntax.NewGroupingExpr(expr, loc)
+		exprs := []syntax.Expr{expr}
+
+		defer func() {
+			expr = syntax.NewTupleExpr(exprs, loc)
+		}()
+
+		// e.g. (10,)
+		if p.match(syntax.TokenParenR) {
+			return
+		}
+
+		for {
+			expr, err = p.expr()
+			if err != nil {
+				return
+			}
+
+			exprs = append(exprs, expr)
+
+			// e.g. (10, 20)
+			if p.match(syntax.TokenParenR) {
+				break
+			}
+
+			if p.expect(syntax.TokenComma) == nil {
+				err = &parsingError{}
+				return
+			}
+
+			// e.g. (10, 20,)
+			if p.match(syntax.TokenParenR) {
+				break
+			}
+		}
+
 		return
 	}
 
