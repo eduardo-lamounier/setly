@@ -43,11 +43,9 @@ type GroupingTypeExpr struct {
 	Inner TypeExpr
 }
 
-var currTypeExprID = 0
-
 func newTypeExprID() TypeExprID {
-	currTypeExprID++
-	return TypeExprID(currTypeExprID)
+	currNodeID++
+	return TypeExprID(currNodeID)
 }
 
 func (e typeExpr) ID() TypeExprID {
