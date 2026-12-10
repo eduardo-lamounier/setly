@@ -81,6 +81,12 @@ type TypeCheckExpr struct {
 	Type  TypeExpr
 }
 
+type TupleExpr struct {
+	expr
+
+	Exprs []Expr
+}
+
 func newExprID() ExprID {
 	currNodeID++
 	return ExprID(currNodeID)
@@ -210,5 +216,13 @@ func NewTypeCheckExpr(value Expr, typ TypeExpr) TypeCheckExpr {
 
 		Value: value,
 		Type:  typ,
+	}
+}
+
+func NewTupleExpr(exprs []Expr, loc Location) TupleExpr {
+	return TupleExpr{
+		expr: newExpr(loc),
+
+		Exprs: exprs,
 	}
 }
