@@ -43,6 +43,12 @@ type GroupingTypeExpr struct {
 	Inner TypeExpr
 }
 
+type TupleTypeExpr struct {
+	typeExpr
+
+	Types []TypeExpr
+}
+
 func newTypeExprID() TypeExprID {
 	currNodeID++
 	return TypeExprID(currNodeID)
@@ -101,5 +107,13 @@ func NewGroupingTypeExpr(inner TypeExpr, loc Location) GroupingTypeExpr {
 		typeExpr: newTypeExpr(loc),
 
 		Inner: inner,
+	}
+}
+
+func NewTupleTypeExpr(types []TypeExpr, loc Location) TupleTypeExpr {
+	return TupleTypeExpr{
+		typeExpr: newTypeExpr(loc),
+
+		Types: types,
 	}
 }
