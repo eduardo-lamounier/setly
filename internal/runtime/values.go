@@ -159,6 +159,17 @@ func typeExprToString(typeExpr syntax.TypeExpr) string {
 		}
 
 		return fmt.Sprintf("func(%s) %s", strings.Join(params, ", "), typeExprToString(typeExpr.ReturnType))
+	case syntax.TupleTypeExpr:
+		var types []string
+		for _, t := range typeExpr.Types {
+			types = append(types, typeExprToString(t))
+		}
+
+		if len(types) == 1 {
+			return fmt.Sprintf("(%s,)", types[0])
+		}
+
+		return fmt.Sprintf("(%s)", strings.Join(types, ","))
 	default:
 		panic("Not implemented type expression to print.")
 	}
