@@ -105,16 +105,24 @@ func (p *parser) match(expected ...syntax.TokenKind) bool {
 }
 
 func (p *parser) expect(expected syntax.TokenKind) *syntax.Token {
-	if expected == syntax.TokenID || expected == syntax.TokenString || expected == syntax.TokenNumber {
-		panic("Could not expect a literal token.")
-	}
-
 	if p.match(expected) {
 		tok := p.prev()
 		return &tok
 	}
 
-	p.reportError(fmt.Sprintf("Expected '%s', got '%s'.", expected.GetLexeme(), p.peek().Lexeme))
+	var expectedText string
+	switch expected {
+	case syntax.TokenID:
+		expectedText = "an indentifier"
+	case syntax.TokenString:
+		expectedText = "a string"
+	case syntax.TokenNumber:
+		expectedText = "a number"
+	default:
+		expectedText = "'" + expected.GetLexeme() + "'"
+	}
+
+	p.reportError(fmt.Sprintf("Expected %s, got '%s'.", expectedText, p.peek().Lexeme))
 	return nil
 }
 
