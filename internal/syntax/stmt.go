@@ -90,6 +90,14 @@ type ContinueStmt struct {
 	stmt
 }
 
+type TupleSetStmt struct {
+	stmt
+
+	Tuple Expr
+	Idx   Token
+	Value Expr
+}
+
 func newStmtID() StmtID {
 	currNodeID++
 	return StmtID(currNodeID)
@@ -237,6 +245,16 @@ func NewTypeStmt(name Token, value TypeExpr, loc Location) TypeStmt {
 		stmt: newStmt(loc),
 
 		Name:  name,
+		Value: value,
+	}
+}
+
+func NewTupleSetStmt(tuple Expr, idx Token, value Expr) TupleSetStmt {
+	return TupleSetStmt{
+		stmt: newStmt(tuple.Location()),
+
+		Tuple: tuple,
+		Idx:   idx,
 		Value: value,
 	}
 }

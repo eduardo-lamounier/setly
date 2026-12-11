@@ -87,6 +87,13 @@ type TupleExpr struct {
 	Exprs []Expr
 }
 
+type TupleGetExpr struct {
+	expr
+
+	Tuple Expr
+	Idx   Token
+}
+
 func newExprID() ExprID {
 	currNodeID++
 	return ExprID(currNodeID)
@@ -224,5 +231,14 @@ func NewTupleExpr(exprs []Expr, loc Location) TupleExpr {
 		expr: newExpr(loc),
 
 		Exprs: exprs,
+	}
+}
+
+func NewTupleGetExpr(tuple Expr, idx Token) TupleGetExpr {
+	return TupleGetExpr{
+		expr: newExpr(tuple.Location()),
+
+		Tuple: tuple,
+		Idx:   idx,
 	}
 }
