@@ -291,39 +291,49 @@ func (p *parser) continueStmt() (stmt syntax.Stmt, err *parsingError) {
 	return
 }
 
-// assignmentStmt ::= ID "=" { ID "=" } expr
+// assignmentStmt ::= ( lvalue "=" { lvalue "=" } expr ) | exprStmt .
+//
+// lvalue ::= [ callExpr "." ] ( ID | TUPLE_IDX ) .
 func (p *parser) assignmentStmt() (stmt syntax.Stmt, err *parsingError) {
-	name := p.peek()
-	p.advance()
-
-	p.advance() // Consumes the '='
-
-	loc := name.Location()
-	var stmts []syntax.Stmt
-
-	currentName := name
-
-	for p.check(syntax.TokenID) && p.checkNext(syntax.TokenEqual) {
-		stmts = append(
-			stmts,
-			syntax.NewAssignStmt(currentName, syntax.NewVarExpr(p.peek())),
-		)
-		currentName = p.peek()
-
-		p.advance()
-		p.advance() // The '='
-	}
-
-	var value syntax.Expr
-	value, err = p.expr()
+	var expr syntax.Expr
+	expr, err = p.expr()
 	if err != nil {
 		return
 	}
 
-	stmts = append(
-		stmts,
-		syntax.NewAssignStmt(currentName, value),
-	)
+	loc := expr.Location()
+	var stmts []syntax.Stmt
+
+	for p.match(syntax.TokenEqual) {
+		equals := p.prev()
+
+		var value syntax.Expr
+		value, err = p.expr()
+		if err != nil {
+			return
+		}
+
+		switch expr := expr.(type) {
+		case syntax.VarExpr:
+			stmts = append(
+				stmts,
+				syntax.NewAssignStmt(expr.Name, value),
+			)
+
+		// TODO: Add case for field access expressions
+		case syntax.TupleGetExpr:
+			stmts = append(
+				stmts,
+				syntax.NewTupleSetStmt(expr.Tuple, expr.Idx, value),
+			)
+		default:
+			p.reportErrorAt(equals, "Invalid assignment target.")
+			err = &parsingError{}
+			return
+		}
+
+		expr = value
+	}
 
 	// If there is:
 	//   a = b = 10
@@ -365,10 +375,8 @@ func (p *parser) stmt() (stmt syntax.Stmt, err *parsingError) {
 		return p.breakStmt()
 	case p.match(syntax.TokenContinue):
 		return p.continueStmt()
-	case p.check(syntax.TokenID) && p.checkNext(syntax.TokenEqual):
-		return p.assignmentStmt()
 	default:
-		return p.exprStmt()
+		return p.assignmentStmt()
 	}
 
 	return
