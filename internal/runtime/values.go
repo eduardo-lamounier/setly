@@ -28,11 +28,16 @@ type Func struct {
 	Closure     *Environment
 }
 
+type Tuple struct {
+	Values []Value
+}
+
 func (n Number) value() {}
 func (s String) value() {}
 func (b Bool) value()   {}
 func (n Nil) value()    {}
 func (f Func) value()   {}
+func (t Tuple) value()  {}
 
 func (n Number) String() string {
 	return n.Stringify()
@@ -70,6 +75,10 @@ func (f Func) String() string {
 	)
 }
 
+func (t Tuple) String() string {
+	return t.Stringify()
+}
+
 func (n Number) Stringify() string {
 	return strings.TrimSuffix(fmt.Sprint(float64(n)), ".0")
 }
@@ -96,6 +105,20 @@ func (f Func) Stringify() string {
 	}
 
 	return "<function>"
+}
+
+func (t Tuple) Stringify() string {
+	if len(t.Values) == 1 {
+		return fmt.Sprintf("(%s,)", t.Values[0])
+	}
+
+	values := make([]string, len(t.Values))
+
+	for i, v := range t.Values {
+		values[i] = fmt.Sprint(v)
+	}
+
+	return fmt.Sprintf("(%s)", strings.Join(values, ","))
 }
 
 func ValueFromLiteral(literal any) Value {
