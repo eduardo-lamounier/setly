@@ -60,9 +60,15 @@ func (p *parser) literalTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError)
 	}
 }
 
+// primaryTypeExpr ::= literalTypeExpr
+// | namedTypeExpr
+// | groupingTypeExpr
+// | tupleTypeExpr .
 //
 // namedTypeExpr ::= ID | NIL .
 // groupingTypeExpr ::= "(" typeExpr ")" .
+// tupleTypeExpr ::=
+// "(" typeExpr "," [ typeExpr { "," typeExpr } [ "," ] ] ")" .
 func (p *parser) primaryTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError) {
 	switch {
 	case p.match(syntax.TokenID, syntax.TokenNil):
@@ -75,12 +81,52 @@ func (p *parser) primaryTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError)
 			return
 		}
 
-		if p.expect(syntax.TokenParenR) == nil {
+		// e.g. (number)
+		if p.match(syntax.TokenParenR) {
+			typeExpr = syntax.NewGroupingTypeExpr(typeExpr, loc)
+			return
+		}
+
+		if p.expect(syntax.TokenComma) == nil {
 			err = &parsingError{}
 			return
 		}
 
-		typeExpr = syntax.NewGroupingTypeExpr(typeExpr, loc)
+		types := []syntax.TypeExpr{typeExpr}
+
+		defer func() {
+			typeExpr = syntax.NewTupleTypeExpr(types, loc)
+		}()
+
+		// e.g. (number,)
+		if p.match(syntax.TokenParenR) {
+			return
+		}
+
+		for {
+			typeExpr, err = p.typeExpr()
+			if err != nil {
+				return
+			}
+
+			types = append(types, typeExpr)
+
+			// e.g. (number, string)
+			if p.match(syntax.TokenParenR) {
+				break
+			}
+
+			if p.expect(syntax.TokenComma) == nil {
+				err = &parsingError{}
+				return
+			}
+
+			// e.g. (number, string,)
+			if p.match(syntax.TokenParenR) {
+				break
+			}
+		}
+
 	default:
 		return p.literalTypeExpr()
 	}
