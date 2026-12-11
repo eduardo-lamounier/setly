@@ -18,6 +18,8 @@ type Type interface {
 	fmt.Stringer
 }
 
+type Invalid struct{}
+
 type Number struct{}
 
 type String struct{}
@@ -40,13 +42,18 @@ type Named struct {
 	Underlying Type
 }
 
-func (t Number) aType() {}
-func (t String) aType() {}
-func (t Bool) aType()   {}
-func (t Nil) aType()    {}
-func (t Func) aType()   {}
-func (t Union) aType()  {}
-func (t Named) aType()  {}
+func (t Invalid) aType() {}
+func (t Number) aType()  {}
+func (t String) aType()  {}
+func (t Bool) aType()    {}
+func (t Nil) aType()     {}
+func (t Func) aType()    {}
+func (t Union) aType()   {}
+func (t Named) aType()   {}
+
+func (t Invalid) Equals(other Type) bool {
+	return true
+}
 
 func (t Number) Equals(other Type) bool {
 	_, ok := other.(Number)
@@ -193,6 +200,10 @@ func (t Named) Accepts(other Type) bool {
 	return t.Equals(other)
 }
 
+func (t Invalid) String() string {
+	return "[type error]"
+}
+
 func (t Number) String() string {
 	return "number"
 }
@@ -277,6 +288,8 @@ func Overlaps(a Type, b Type) bool {
 		return unionOverlapsWith(a, b)
 	case Named:
 		return Overlaps(a.Underlying, b)
+	case Invalid:
+		return true
 	default:
 		switch b := b.(type) {
 		case Union:
