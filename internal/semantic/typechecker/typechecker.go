@@ -545,6 +545,11 @@ func (c *checker) checkForNumStmt(
 // If this statement shouldn't return anything, 'ret' should be [nil].
 func (c *checker) checkStmt(stmt syntax.Stmt, ret types.Type) (err *typeError) {
 	if _, ok := c.BadStmts[stmt.ID()]; ok {
+		switch stmt := stmt.(type) {
+		case syntax.VarStmt:
+			c.Context.defineVar(stmt.Name.Lexeme, types.Invalid{})
+		}
+
 		return
 	}
 
