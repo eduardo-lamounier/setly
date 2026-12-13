@@ -101,6 +101,13 @@ func (c *checker) elaborateType(typeExpr syntax.TypeExpr) (typ types.Type) {
 		typ = types.NewFunc(params, ret)
 	case syntax.GroupingTypeExpr:
 		typ = c.elaborateType(typeExpr.Inner)
+	case syntax.TupleTypeExpr:
+		tupleTypes := make([]types.Type, len(typeExpr.Types))
+		for i, t := range typeExpr.Types {
+			tupleTypes[i] = c.elaborateType(t)
+		}
+
+		typ = types.NewTuple(tupleTypes...)
 	default:
 		panic("Not implemented type expression kind to elaborate.")
 	}
