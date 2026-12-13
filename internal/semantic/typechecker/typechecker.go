@@ -5,6 +5,7 @@ package typechecker
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/eduardo-lamounier/setly/internal/diagnostics"
 	"github.com/eduardo-lamounier/setly/internal/syntax"
@@ -35,6 +36,19 @@ func (c *checker) reportWarningAt(message string, loc syntax.Location) {
 	c.Diagnostics = append(
 		c.Diagnostics,
 		diagnostics.New(diagnostics.Warning, message, loc, c.Source),
+	)
+}
+
+func (c *checker) reportNoField(
+	typ types.Type,
+	field syntax.Token,
+) {
+	c.reportErrorAt(
+		fmt.Sprintf(
+			"Type %s has no field '%s'.",
+			typ, field.Lexeme,
+		),
+		field.Location(),
 	)
 }
 
@@ -308,6 +322,62 @@ func (c *checker) inferFuncExpr(
 	return
 }
 
+func (c *checker) validateTupleIndexing(
+	tuple types.Tuple, idx syntax.Token,
+) (err *typeError) {
+	// No leading zeros:
+	if len(idx.Lexeme) > 1 && strings.HasPrefix(idx.Lexeme, "0") {
+		c.reportNoField(tuple, idx)
+		err = &typeError{}
+		return
+	}
+
+	// No decimal part:
+	if strings.Contains(idx.Lexeme, ".") {
+		c.reportNoField(tuple, idx)
+		err = &typeError{}
+		return
+	}
+
+	idxValue := int(idx.LiteralValue.(float64))
+
+	// Valid index:
+	if idxValue >= len(tuple.Types) {
+		c.reportNoField(tuple, idx)
+		err = &typeError{}
+		return
+	}
+
+	return
+}
+
+func (c *checker) inferTupleGetExpr(
+	expr syntax.TupleGetExpr,
+) (typ types.Type, err *typeError) {
+	var tuple types.Type
+	tuple, err = c.inferExpr(expr.Tuple, true)
+	if err != nil {
+		return
+	}
+
+	switch tuple := tuple.(type) {
+	case types.Tuple:
+		err = c.validateTupleIndexing(tuple, expr.Idx)
+		if err != nil {
+			return
+		}
+
+		idx := int(expr.Idx.LiteralValue.(float64))
+		typ = tuple.Types[idx]
+	default:
+		c.reportNoField(tuple, expr.Idx)
+		err = &typeError{}
+		return
+	}
+
+	return
+}
+
 func (c *checker) inferExpr(
 	expr syntax.Expr, valueIsUsed bool,
 ) (typ types.Type, err *typeError) {
@@ -386,6 +456,8 @@ func (c *checker) inferExpr(
 		}
 
 		typ = types.NewTuple(tupleTypes...)
+	case syntax.TupleGetExpr:
+		typ, err = c.inferTupleGetExpr(expr)
 	default:
 		panic("Not implemented expression kind to type check.")
 	}
