@@ -157,6 +157,10 @@ func (t Named) Equals(other Type) bool {
 	}
 }
 
+func (t Invalid) Accepts(other Type) bool {
+	return t.Equals(other)
+}
+
 func (t Number) Accepts(other Type) bool {
 	return t.Equals(other)
 }
