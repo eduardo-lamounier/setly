@@ -203,9 +203,6 @@ func (c *checker) inferBinaryExpr(
 	return
 }
 
-func teste(x int, y string) {
-}
-
 func (c *checker) inferCallExpr(
 	expr syntax.CallExpr, valueIsUsed bool,
 ) (typ types.Type, err *typeError) {
