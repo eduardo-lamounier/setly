@@ -312,6 +312,25 @@ func (i *interpreter) evaluate(
 		typ := i.ElaboratedTypes[expr.Type.ID()]
 
 		return runtime.Bool(got.Accepts(typ)), types.Bool{}, nil
+	case syntax.TupleExpr:
+		tupleValues := make([]runtime.Value, len(expr.Exprs))
+		tupleTypes := make([]types.Type, len(expr.Exprs))
+
+		for idx, expr := range expr.Exprs {
+			v, t, err := i.evaluate(expr)
+			if err != nil {
+				return nil, nil, err
+			}
+
+			tupleValues[idx] = v
+			tupleTypes[idx] = t
+		}
+
+		tuple := runtime.Tuple{
+			Values: tupleValues,
+			Types:  tupleTypes,
+		}
+		return tuple, types.NewTuple(tupleTypes...), nil
 	default:
 		panic("Not implemented expr kind to evaluate.")
 	}
