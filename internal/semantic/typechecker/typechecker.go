@@ -373,6 +373,19 @@ func (c *checker) inferExpr(
 		}
 
 		typ = types.Bool{}
+	case syntax.TupleExpr:
+		tupleTypes := make([]types.Type, len(expr.Exprs))
+		for i, tupleExpr := range expr.Exprs {
+			var tupleType types.Type
+			tupleType, err = c.inferExpr(tupleExpr, true)
+			if err != nil {
+				return
+			}
+
+			tupleTypes[i] = tupleType
+		}
+
+		typ = types.NewTuple(tupleTypes...)
 	default:
 		panic("Not implemented expression kind to type check.")
 	}
