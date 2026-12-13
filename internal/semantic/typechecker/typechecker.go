@@ -635,6 +635,49 @@ func (c *checker) checkForNumStmt(
 	return
 }
 
+func (c *checker) checkTupleSetStmt(stmt syntax.TupleSetStmt) (err *typeError) {
+	var tuple types.Type
+	tuple, err = c.inferExpr(stmt.Tuple, true)
+	if err != nil {
+		return
+	}
+
+	switch tuple := tuple.(type) {
+	case types.Tuple:
+		err = c.validateTupleIndexing(tuple, stmt.Idx)
+		if err != nil {
+			return
+		}
+
+		idx := int(stmt.Idx.LiteralValue.(float64))
+		typ := tuple.Types[idx]
+
+		var got types.Type
+		got, err = c.inferExpr(stmt.Value, true)
+		if err != nil {
+			return
+		}
+
+		if !typ.Accepts(got) {
+			c.reportErrorAt(
+				fmt.Sprintf(
+					"Cannot assign value of type %s to tuple index %d (%s expected).",
+					got, idx, typ,
+				),
+				stmt.Value.Location(),
+			)
+			err = &typeError{}
+			return
+		}
+	default:
+		c.reportNoField(tuple, stmt.Idx)
+		err = &typeError{}
+		return
+	}
+
+	return
+}
+
 // 'ret' is the expected type for a value that could be returned in this
 // statement.
 // If this statement shouldn't return anything, 'ret' should be [nil].
@@ -706,6 +749,8 @@ func (c *checker) checkStmt(stmt syntax.Stmt, ret types.Type) (err *typeError) {
 			stmt.Name.Lexeme,
 			types.NewNamed(stmt.Name.Lexeme, typ),
 		)
+	case syntax.TupleSetStmt:
+		err = c.checkTupleSetStmt(stmt)
 	default:
 		panic("Not implemented statement kind to type check.")
 	}
