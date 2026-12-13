@@ -346,3 +346,13 @@ func Overlaps(a Type, b Type) bool {
 		}
 	}
 }
+
+func (t Named) BaseType() (base Type) {
+	base = t
+
+	for ok := true; ok && base.(Named).Underlying != nil; _, ok = base.(Named) {
+		base = base.(Named).Underlying
+	}
+
+	return
+}

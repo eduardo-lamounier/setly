@@ -283,21 +283,11 @@ func (i *interpreter) evaluate(
 
 		typ := i.ElaboratedTypes[expr.Type.ID()]
 
-		underlying := typ
-		for exit := false; !exit; {
-			switch t := underlying.(type) {
-			case types.Named:
-				if t.Underlying == nil {
-					exit = true
-				} else {
-					underlying = t.Underlying
-				}
-			default:
-				exit = true
-			}
+		if t, ok := typ.(types.Named); ok {
+			typ = t.BaseType()
 		}
 
-		if !underlying.Accepts(got) {
+		if !typ.Accepts(got) {
 			return nil, nil, &runtime.Error{
 				Line: expr.Line(),
 				Message: fmt.Sprintf(
