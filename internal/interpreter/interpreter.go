@@ -57,9 +57,14 @@ func (i interpreter) typeFromValue(value runtime.Value) types.Type {
 			paramsType = append(paramsType, i.ElaboratedTypes[param.Type.ID()])
 		}
 
+		var returnType types.Type
+		if value.Declaration.ReturnType != nil {
+			returnType = i.ElaboratedTypes[value.Declaration.ReturnType.ID()]
+		}
+
 		return types.NewFunc(
 			paramsType,
-			i.ElaboratedTypes[value.Declaration.ReturnType.ID()],
+			returnType,
 		)
 	}
 
