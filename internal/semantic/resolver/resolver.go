@@ -190,6 +190,13 @@ func (r *resolver) resolveExpr(expr syntax.Expr) (err *resolvingError) {
 		if err == nil {
 			err = e
 		}
+	case syntax.TupleExpr:
+		for _, tupleExpr := range expr.Exprs {
+			e := r.resolveExpr(tupleExpr)
+			if err == nil {
+				err = e
+			}
+		}
 	default:
 		panic("Not implemented expression kind to resolve.")
 	}
