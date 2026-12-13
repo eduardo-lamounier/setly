@@ -283,7 +283,6 @@ func (c *checker) inferCallExpr(
 func (c *checker) inferFuncExpr(
 	expr syntax.FuncExpr,
 ) (typ types.Type, err *typeError) {
-	returnType := c.elaborateType(expr.ReturnType)
 	paramsType := make([]types.Type, len(expr.Parameters))
 
 	ctx := newContext(c.Context)
@@ -300,7 +299,7 @@ func (c *checker) inferFuncExpr(
 
 	c.checkBlock(expr.Body, ret, ctx)
 
-	typ = types.NewFunc(paramsType, returnType)
+	typ = types.NewFunc(paramsType, ret)
 	return
 }
 
