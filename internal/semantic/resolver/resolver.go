@@ -197,6 +197,8 @@ func (r *resolver) resolveExpr(expr syntax.Expr) (err *resolvingError) {
 				err = e
 			}
 		}
+	case syntax.TupleGetExpr:
+		err = r.resolveExpr(expr.Tuple)
 	default:
 		panic("Not implemented expression kind to resolve.")
 	}
@@ -416,6 +418,12 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 	case syntax.TypeStmt:
 		r.resolveTypeExpr(stmt.Value)
 		r.defineType(stmt.Name.Lexeme)
+	case syntax.TupleSetStmt:
+		err = r.resolveExpr(stmt.Tuple)
+		e := r.resolveExpr(stmt.Value)
+		if err == nil {
+			err = e
+		}
 	default:
 		panic("Not implemented statement kind to resolve.")
 	}
