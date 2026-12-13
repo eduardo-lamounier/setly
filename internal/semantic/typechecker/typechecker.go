@@ -468,6 +468,9 @@ func (c *checker) checkAssignStmt(stmt syntax.AssignStmt) (err *typeError) {
 
 	var got types.Type
 	got, err = c.inferExpr(stmt.Value, true)
+	if err != nil {
+		return
+	}
 
 	if !typ.Accepts(got) {
 		c.reportErrorAt(
