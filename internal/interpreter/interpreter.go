@@ -538,6 +538,21 @@ func (i *interpreter) execute(
 		return nil, breakCompletion{}
 	case syntax.ContinueStmt:
 		return nil, continueCompletion{}
+	case syntax.TupleSetStmt:
+		tuple, _, err := i.evaluate(stmt.Tuple)
+		if err != nil {
+			return err, nil
+		}
+
+		value, typ, err := i.evaluate(stmt.Value)
+		if err != nil {
+			return err, nil
+		}
+
+		idx := int(stmt.Idx.LiteralValue.(float64))
+
+		t := tuple.(runtime.Tuple)
+		t.Set(idx, value, typ)
 	default:
 		panic("Not implemented stmt kind to execute.")
 	}
