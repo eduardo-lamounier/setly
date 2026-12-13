@@ -335,6 +335,9 @@ func (c *checker) inferExpr(
 
 		var got types.Type
 		got, err = c.inferExpr(expr.Value, true)
+		if err != nil {
+			return
+		}
 
 		if !types.Overlaps(typ, got) {
 			// TODO: If the specified type accepts the gotten type, there is no
