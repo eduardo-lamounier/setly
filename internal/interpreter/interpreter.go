@@ -331,6 +331,16 @@ func (i *interpreter) evaluate(
 			Types:  tupleTypes,
 		}
 		return tuple, types.NewTuple(tupleTypes...), nil
+	case syntax.TupleGetExpr:
+		tuple, _, err := i.evaluate(expr.Tuple)
+		if err != nil {
+			return nil, nil, err
+		}
+
+		idx := int(expr.Idx.LiteralValue.(float64))
+
+		value, typ := tuple.(runtime.Tuple).Get(idx)
+		return value, typ, nil
 	default:
 		panic("Not implemented expr kind to evaluate.")
 	}
