@@ -253,6 +253,13 @@ func (r *resolver) resolveTypeExpr(
 		}
 	case syntax.GroupingTypeExpr:
 		err = r.resolveTypeExpr(typeExpr.Inner)
+	case syntax.TupleTypeExpr:
+		for _, typeExpr := range typeExpr.Types {
+			e := r.resolveTypeExpr(typeExpr)
+			if err == nil {
+				err = e
+			}
+		}
 	default:
 		panic("Not implemented type expression kind to resolve.")
 	}
