@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/eduardo-lamounier/setly/internal/syntax"
+	"github.com/eduardo-lamounier/setly/internal/types"
 )
 
 type Value interface {
@@ -30,6 +31,7 @@ type Func struct {
 
 type Tuple struct {
 	Values []Value
+	Types  []types.Type
 }
 
 func (n Number) value() {}
@@ -140,6 +142,15 @@ func ValueFromLiteral(literal any) Value {
 
 func (f Func) Arity() int {
 	return len(f.Declaration.Parameters)
+}
+
+func (t Tuple) Get(idx int) (value Value, typ types.Type) {
+	return t.Values[idx], t.Types[idx]
+}
+
+func (t *Tuple) Set(idx int, value Value, typ types.Type) {
+	t.Values[idx] = value
+	t.Types[idx] = typ
 }
 
 func typeExprToString(typeExpr syntax.TypeExpr) string {
