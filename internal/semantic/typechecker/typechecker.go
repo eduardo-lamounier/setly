@@ -301,7 +301,6 @@ func (c *checker) inferCallExpr(
 func (c *checker) inferFuncExpr(
 	expr syntax.FuncExpr,
 ) (typ types.Type, err *typeError) {
-	returnType := c.elaborateType(expr.ReturnType)
 	paramsType := make([]types.Type, len(expr.Parameters))
 
 	ctx := newContext(c.Context)
@@ -318,7 +317,7 @@ func (c *checker) inferFuncExpr(
 
 	c.checkBlock(expr.Body, ret, ctx)
 
-	typ = types.NewFunc(paramsType, returnType)
+	typ = types.NewFunc(paramsType, ret)
 	return
 }
 
@@ -683,6 +682,11 @@ func (c *checker) checkTupleSetStmt(stmt syntax.TupleSetStmt) (err *typeError) {
 // If this statement shouldn't return anything, 'ret' should be [nil].
 func (c *checker) checkStmt(stmt syntax.Stmt, ret types.Type) (err *typeError) {
 	if _, ok := c.BadStmts[stmt.ID()]; ok {
+		switch stmt := stmt.(type) {
+		case syntax.VarStmt:
+			c.Context.defineVar(stmt.Name.Lexeme, types.Invalid{})
+		}
+
 		return
 	}
 
