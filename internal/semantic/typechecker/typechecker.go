@@ -359,6 +359,10 @@ func (c *checker) inferTupleGetExpr(
 		return
 	}
 
+	if t, ok := tuple.(types.Named); ok {
+		tuple = t.BaseType()
+	}
+
 	switch tuple := tuple.(type) {
 	case types.Tuple:
 		err = c.validateTupleIndexing(tuple, expr.Idx)
@@ -639,6 +643,10 @@ func (c *checker) checkTupleSetStmt(stmt syntax.TupleSetStmt) (err *typeError) {
 	tuple, err = c.inferExpr(stmt.Tuple, true)
 	if err != nil {
 		return
+	}
+
+	if t, ok := tuple.(types.Named); ok {
+		tuple = t.BaseType()
 	}
 
 	switch tuple := tuple.(type) {
