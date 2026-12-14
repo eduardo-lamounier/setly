@@ -7,13 +7,13 @@ import "github.com/eduardo-lamounier/setly/internal/syntax"
 // 'parser.go' in this package.
 // *****************************************************************************
 
-// varDecl ::= "let" ID [ ":" typeExpr ] [ "=" expr ] .
+// varDecl ::= "let" pattern [ ":" typeExpr ] [ "=" expr ] .
 func (p *parser) varDeclaration() (stmt syntax.Stmt, err *parsingError) {
 	loc := p.prev().Location()
-	varName := p.peek()
 
-	if !p.expectWithMsg(syntax.TokenID, "Expected variable name.") {
-		err = &parsingError{}
+	var pat syntax.Pattern
+	pat, err = p.pattern()
+	if err != nil {
 		return
 	}
 
@@ -33,7 +33,6 @@ func (p *parser) varDeclaration() (stmt syntax.Stmt, err *parsingError) {
 		}
 	}
 
-	pat := syntax.NewIDPattern(varName)
 	stmt = syntax.NewVarStmt(pat, typeName, initializer, loc)
 	return
 }
