@@ -347,6 +347,18 @@ func (i *interpreter) definePatternVars(
 	switch pat := pat.(type) {
 	case syntax.IDPattern:
 		i.Environment.Define(pat.Name.Lexeme, typ, value)
+	case syntax.TuplePattern:
+		typ := typ.(types.Tuple)
+		if value, ok := value.(runtime.Tuple); ok {
+			for idx, pat := range pat.Pats {
+				i.definePatternVars(pat, typ.Types[idx], value.Values[idx])
+			}
+
+			return
+		}
+
+		panic("Cannot define variable(s) from pattern tuple" +
+			" if value isn't a tuple value.")
 	default:
 		panic("Not implemented pattern kind to define variable(s) from.")
 	}
