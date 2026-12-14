@@ -224,6 +224,10 @@ func (r *resolver) definePatternVars(pat syntax.Pattern) {
 	switch pat := pat.(type) {
 	case syntax.IDPattern:
 		r.defineVar(pat.Name.Lexeme)
+	case syntax.TuplePattern:
+		for _, pat := range pat.Pats {
+			r.definePatternVars(pat)
+		}
 	default:
 		panic("Not implemented pattern kind to define variable(s) from.")
 	}
