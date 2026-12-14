@@ -18,6 +18,12 @@ type IDPattern struct {
 	Name Token
 }
 
+type TuplePattern struct {
+	pattern
+
+	Pats []Pattern
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 func newPattern(loc Location) pattern {
@@ -31,5 +37,13 @@ func NewIDPattern(name Token) IDPattern {
 		pattern: newPattern(name.Location()),
 
 		Name: name,
+	}
+}
+
+func NewTuplePattern(pats []Pattern, loc Location) TuplePattern {
+	return TuplePattern{
+		pattern: newPattern(loc),
+
+		Pats: pats,
 	}
 }
