@@ -24,7 +24,7 @@
     </section>
     <section class="example">
       <div class="explanation">
-        <h2>Positional values of a tuple</h2>
+        <h2>Indexing a tuple</h2>
         <p>You can use brackets after the variable to specify the position of the value you want to change or access from a tuple.</p>
         <p>The positions are 0-indexed (start from 0).</p>
       </div>
@@ -35,10 +35,9 @@ values.(<span class="literal">1</span>) = <span class="string">&quot;def&quot;</
       <div class="explanation">
         <h2>Using tuples as return values</h2>
         <p>Your function can return a tuple containing multiple values.</p>
-        <p>Notice there's no need to use parentheses when returning them.</p>
       </div>
       <pre><code><span class="keyword">func</span> div(a: <span class="type">number</span>, b: <span class="type">number</span>) -&gt; (<span class="type">number</span>, <span class="type">number</span>) {
-  <span class="keyword">return</span> a/b, a%b
+  <span class="keyword">return</span> (a/b, a%b)
 }</code></pre>
     </section>
     <section class="example">
@@ -47,11 +46,7 @@ values.(<span class="literal">1</span>) = <span class="string">&quot;def&quot;</
         <p>When calling <code>div</code>, you can receive both returned values in a single line. This unpacks the returned tuple and assigns each value to a variable.</p>
         <p>In the above code, <code>x</code> will hold 3 and <code>y</code> will hold 1.</p>
       </div>
-      <pre><code><span class="keyword">let</span> x, y = div(<span class="literal">10</span>, <span class="literal">3</span>)
-
-<span class="comment">@ You could also do:</span>
-<span class="keyword">let</span> values: (<span class="type">number</span>, <span class="type">number</span>) = div(<span class="literal">10</span>, <span class="literal">3</span>)
-<span class="keyword">let</span> a: <span class="type">number</span>, b: <span class="type">number</span> = values...</code></pre>
+      <pre><code><span class="keyword">let</span> (x, y) = div(<span class="literal">10</span>, <span class="literal">3</span>)</code></pre>
     </section>
     <nav class="chapter-nav" aria-label="Chapter navigation">
       <a href="unions.html">← Unions</a>
