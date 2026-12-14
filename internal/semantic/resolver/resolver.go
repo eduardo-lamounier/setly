@@ -317,9 +317,20 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 			}
 		}
 	case syntax.AssignStmt:
-		err = r.resolveExpr(stmt.Value)
-		e := r.resolveVar(int(stmt.ID()), stmt.Name)
+		err = r.resolveExpr(stmt.RValue)
 
+		switch expr := stmt.LValue.(type) {
+		case syntax.VarExpr:
+
+		// TODO: Add case for field access expressions
+		case syntax.TupleGetExpr:
+		default:
+			r.reportErrorAt("Invalid assignment target.", expr.Location())
+			err = &resolvingError{}
+			return
+		}
+
+		e := r.resolveExpr(stmt.LValue)
 		if err == nil {
 			err = e
 		}
@@ -438,12 +449,6 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 	case syntax.TypeStmt:
 		r.resolveTypeExpr(stmt.Value)
 		r.defineType(stmt.Name.Lexeme)
-	case syntax.TupleSetStmt:
-		err = r.resolveExpr(stmt.Tuple)
-		e := r.resolveExpr(stmt.Value)
-		if err == nil {
-			err = e
-		}
 	default:
 		panic("Not implemented statement kind to resolve.")
 	}

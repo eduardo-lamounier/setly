@@ -411,17 +411,26 @@ func (i *interpreter) execute(
 		i.definePatternVars(stmt.Pat, typ, value)
 	case syntax.TypeStmt:
 	case syntax.AssignStmt:
-		value, typ, err := i.evaluate(stmt.Value)
+		value, typ, err := i.evaluate(stmt.RValue)
 		if err != nil {
 			return err, nil
 		}
 
-		if distance, ok := i.Vars[int(stmt.ID())]; ok {
-			i.Environment.AssignAt(stmt.Name.Lexeme, typ, value, distance)
-			break
-		}
+		switch expr := stmt.LValue.(type) {
+		default:
+		case syntax.VarExpr:
+			distance := i.Vars[int(expr.ID())]
+			i.Environment.AssignAt(expr.Name.Lexeme, typ, value, distance)
+		case syntax.TupleGetExpr:
+			tuple, _, err := i.evaluate(expr.Tuple)
+			if err != nil {
+				return err, nil
+			}
 
-		runtime.GlobalEnvironment().Assign(stmt.Name.Lexeme, typ, value)
+			idx := int(expr.Idx.LiteralValue.(float64))
+			t := tuple.(runtime.Tuple)
+			t.Set(idx, value, typ)
+		}
 	case syntax.BlockStmt:
 		return i.executeBlock(stmt.Stmts, runtime.NewEnvironment(i.Environment))
 	case syntax.IfStmt:
@@ -556,21 +565,6 @@ func (i *interpreter) execute(
 		return nil, breakCompletion{}
 	case syntax.ContinueStmt:
 		return nil, continueCompletion{}
-	case syntax.TupleSetStmt:
-		tuple, _, err := i.evaluate(stmt.Tuple)
-		if err != nil {
-			return err, nil
-		}
-
-		value, typ, err := i.evaluate(stmt.Value)
-		if err != nil {
-			return err, nil
-		}
-
-		idx := int(stmt.Idx.LiteralValue.(float64))
-
-		t := tuple.(runtime.Tuple)
-		t.Set(idx, value, typ)
 	default:
 		panic("Not implemented stmt kind to execute.")
 	}

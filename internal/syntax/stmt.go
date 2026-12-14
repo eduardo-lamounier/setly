@@ -41,8 +41,8 @@ type LetStmt struct {
 type AssignStmt struct {
 	stmt
 
-	Name  Token
-	Value Expr
+	LValue Expr
+	RValue Expr
 }
 
 type BlockStmt struct {
@@ -88,14 +88,6 @@ type BreakStmt struct {
 
 type ContinueStmt struct {
 	stmt
-}
-
-type TupleSetStmt struct {
-	stmt
-
-	Tuple Expr
-	Idx   Token
-	Value Expr
 }
 
 func newStmtID() StmtID {
@@ -160,12 +152,12 @@ func NewLetStmt(
 	}
 }
 
-func NewAssignStmt(name Token, value Expr) AssignStmt {
+func NewAssignStmt(lvalue Expr, rvalue Expr) AssignStmt {
 	return AssignStmt{
-		stmt: newStmt(name.Location()),
+		stmt: newStmt(lvalue.Location()),
 
-		Name:  name,
-		Value: value,
+		LValue: lvalue,
+		RValue: rvalue,
 	}
 }
 
@@ -245,16 +237,6 @@ func NewTypeStmt(name Token, value TypeExpr, loc Location) TypeStmt {
 		stmt: newStmt(loc),
 
 		Name:  name,
-		Value: value,
-	}
-}
-
-func NewTupleSetStmt(tuple Expr, idx Token, value Expr) TupleSetStmt {
-	return TupleSetStmt{
-		stmt: newStmt(tuple.Location()),
-
-		Tuple: tuple,
-		Idx:   idx,
 		Value: value,
 	}
 }

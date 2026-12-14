@@ -298,25 +298,13 @@ func (p *parser) assignmentStmt() (stmt syntax.Stmt, err *parsingError) {
 	}
 
 	if p.match(syntax.TokenEqual) {
-		equals := p.prev()
-
 		var value syntax.Expr
 		value, err = p.expr()
 		if err != nil {
 			return
 		}
 
-		switch expr := expr.(type) {
-		case syntax.VarExpr:
-			stmt = syntax.NewAssignStmt(expr.Name, value)
-
-		// TODO: Add case for field access expressions
-		case syntax.TupleGetExpr:
-			stmt = syntax.NewTupleSetStmt(expr.Tuple, expr.Idx, value)
-		default:
-			p.reportErrorAt(equals, "Invalid assignment target.")
-			err = &parsingError{}
-		}
+		stmt = syntax.NewAssignStmt(expr, value)
 	}
 
 	return

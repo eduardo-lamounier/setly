@@ -553,10 +553,37 @@ func (c *checker) checkLetStmt(stmt syntax.LetStmt) (err *typeError) {
 }
 
 func (c *checker) checkAssignStmt(stmt syntax.AssignStmt) (err *typeError) {
-	typ := c.Context.accessVarAt(stmt.Name.Lexeme, c.Vars[int(stmt.ID())])
+	var typ types.Type
+
+	switch expr := stmt.LValue.(type) {
+	case syntax.VarExpr:
+		typ = c.Context.accessVarAt(expr.Name.Lexeme, c.Vars[int(stmt.ID())])
+	case syntax.TupleGetExpr:
+		typ, err = c.inferExpr(expr.Tuple, true)
+		if err != nil {
+			return
+		}
+
+		switch t := typ.(type) {
+		case types.Tuple:
+			err = c.validateTupleIndexing(t, expr.Idx)
+			if err != nil {
+				return
+			}
+
+			idx := int(expr.Idx.LiteralValue.(float64))
+			typ = t.Types[idx]
+		default:
+			c.reportNoField(typ, expr.Idx)
+			err = &typeError{}
+			return
+		}
+	default:
+		panic("Assignment not implemented for expression kind.")
+	}
 
 	var got types.Type
-	got, err = c.inferExpr(stmt.Value, true)
+	got, err = c.inferExpr(stmt.RValue, true)
 	if err != nil {
 		return
 	}
@@ -564,10 +591,10 @@ func (c *checker) checkAssignStmt(stmt syntax.AssignStmt) (err *typeError) {
 	if !typ.Accepts(got) {
 		c.reportErrorAt(
 			fmt.Sprintf(
-				"Cannot assign value of type %s to '%s' (of type %s).",
-				got, stmt.Name.Lexeme, typ,
+				"Cannot use value of type %s as %s in assignment.",
+				got, typ,
 			),
-			stmt.Value.Location(),
+			stmt.RValue.Location(),
 		)
 		err = &typeError{}
 		return
@@ -631,53 +658,6 @@ func (c *checker) checkForNumStmt(
 	e = c.checkBlock(stmt.Block, ret, newContext(c.Context))
 	if err == nil {
 		err = e
-	}
-
-	return
-}
-
-func (c *checker) checkTupleSetStmt(stmt syntax.TupleSetStmt) (err *typeError) {
-	var tuple types.Type
-	tuple, err = c.inferExpr(stmt.Tuple, true)
-	if err != nil {
-		return
-	}
-
-	if t, ok := tuple.(types.Named); ok {
-		tuple = t.BaseType()
-	}
-
-	switch tuple := tuple.(type) {
-	case types.Tuple:
-		err = c.validateTupleIndexing(tuple, stmt.Idx)
-		if err != nil {
-			return
-		}
-
-		idx := int(stmt.Idx.LiteralValue.(float64))
-		typ := tuple.Types[idx]
-
-		var got types.Type
-		got, err = c.inferExpr(stmt.Value, true)
-		if err != nil {
-			return
-		}
-
-		if !typ.Accepts(got) {
-			c.reportErrorAt(
-				fmt.Sprintf(
-					"Cannot assign value of type %s to tuple index %d (%s expected).",
-					got, idx, typ,
-				),
-				stmt.Value.Location(),
-			)
-			err = &typeError{}
-			return
-		}
-	default:
-		c.reportNoField(tuple, stmt.Idx)
-		err = &typeError{}
-		return
 	}
 
 	return
@@ -759,8 +739,6 @@ func (c *checker) checkStmt(stmt syntax.Stmt, ret types.Type) (err *typeError) {
 			stmt.Name.Lexeme,
 			types.NewNamed(stmt.Name.Lexeme, typ),
 		)
-	case syntax.TupleSetStmt:
-		err = c.checkTupleSetStmt(stmt)
 	default:
 		panic("Not implemented statement kind to type check.")
 	}
