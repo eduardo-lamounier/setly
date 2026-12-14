@@ -395,7 +395,7 @@ func (i *interpreter) execute(
 			// TODO: Decide whether to show or not the type of the evaluated value.
 			fmt.Println(value)
 		}
-	case syntax.VarStmt:
+	case syntax.LetStmt:
 		var value runtime.Value = runtime.Nil{}
 		var typ types.Type = types.Nil{}
 

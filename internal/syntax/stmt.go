@@ -30,7 +30,7 @@ type PrintStmt struct {
 	Expr Expr
 }
 
-type VarStmt struct {
+type LetStmt struct {
 	stmt
 
 	Pat         Pattern
@@ -145,13 +145,13 @@ func NewPrintStmt(expr Expr, loc Location) PrintStmt {
 	}
 }
 
-func NewVarStmt(
+func NewLetStmt(
 	pat Pattern,
 	valueType TypeExpr,
 	initializer Expr,
 	loc Location,
-) VarStmt {
-	return VarStmt{
+) LetStmt {
+	return LetStmt{
 		stmt: newStmt(loc),
 
 		Pat:         pat,

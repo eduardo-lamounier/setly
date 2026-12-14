@@ -289,7 +289,7 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 		defer r.endScope()
 
 		err = r.resolveAll(stmt.Stmts)
-	case syntax.VarStmt:
+	case syntax.LetStmt:
 		if stmt.Initializer == nil {
 			r.definePatternVars(stmt.Pat)
 

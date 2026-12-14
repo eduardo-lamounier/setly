@@ -33,7 +33,7 @@ func (p *parser) varDeclaration() (stmt syntax.Stmt, err *parsingError) {
 		}
 	}
 
-	stmt = syntax.NewVarStmt(pat, typeName, initializer, loc)
+	stmt = syntax.NewLetStmt(pat, typeName, initializer, loc)
 	return
 }
 
@@ -90,7 +90,7 @@ func (p *parser) functionDeclaration() (stmt syntax.Stmt, err *parsingError) {
 	}
 
 	pat := syntax.NewIDPattern(name)
-	stmt = syntax.NewVarStmt(
+	stmt = syntax.NewLetStmt(
 		pat,
 		syntax.NewFuncTypeExpr(parametersType, returnType, loc),
 		syntax.NewFuncExpr(&name, parameters, returnType, body, loc),

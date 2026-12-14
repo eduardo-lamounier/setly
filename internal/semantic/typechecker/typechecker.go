@@ -485,7 +485,7 @@ func (c *checker) checkBlock(
 	return
 }
 
-func (c *checker) checkVarStmt(stmt syntax.VarStmt) (err *typeError) {
+func (c *checker) checkLetStmt(stmt syntax.LetStmt) (err *typeError) {
 	var typ types.Type
 	if stmt.Type != nil {
 		typ = c.elaborateType(stmt.Type)
@@ -689,7 +689,7 @@ func (c *checker) checkTupleSetStmt(stmt syntax.TupleSetStmt) (err *typeError) {
 func (c *checker) checkStmt(stmt syntax.Stmt, ret types.Type) (err *typeError) {
 	if _, ok := c.BadStmts[stmt.ID()]; ok {
 		switch stmt := stmt.(type) {
-		case syntax.VarStmt:
+		case syntax.LetStmt:
 			c.Context.definePatternVars(stmt.Pat, types.Invalid{})
 		}
 
@@ -701,8 +701,8 @@ func (c *checker) checkStmt(stmt syntax.Stmt, ret types.Type) (err *typeError) {
 		_, err = c.inferExpr(stmt.Expr, false)
 	case syntax.PrintStmt:
 		_, err = c.inferExpr(stmt.Expr, true)
-	case syntax.VarStmt:
-		err = c.checkVarStmt(stmt)
+	case syntax.LetStmt:
+		err = c.checkLetStmt(stmt)
 	case syntax.AssignStmt:
 		err = c.checkAssignStmt(stmt)
 	case syntax.BlockStmt:
