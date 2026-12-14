@@ -341,6 +341,17 @@ func (i *interpreter) evaluate(
 	}
 }
 
+func (i *interpreter) definePatternVars(
+	pat syntax.Pattern, typ types.Type, value runtime.Value,
+) {
+	switch pat := pat.(type) {
+	case syntax.IDPattern:
+		i.Environment.Define(pat.Name.Lexeme, typ, value)
+	default:
+		panic("Not implemented pattern kind to define variable(s) from.")
+	}
+}
+
 func (i *interpreter) execute(
 	stmt syntax.Stmt,
 ) (*runtime.Error, completion) {
@@ -385,7 +396,7 @@ func (i *interpreter) execute(
 			}
 		}
 
-		i.Environment.Define(stmt.Name.Lexeme, typ, value)
+		i.definePatternVars(stmt.Pat, typ, value)
 	case syntax.TypeStmt:
 	case syntax.AssignStmt:
 		value, typ, err := i.evaluate(stmt.Value)

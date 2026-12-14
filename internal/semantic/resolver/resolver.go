@@ -220,6 +220,15 @@ func (r *resolver) resolveType(
 	return &resolvingError{}
 }
 
+func (r *resolver) definePatternVars(pat syntax.Pattern) {
+	switch pat := pat.(type) {
+	case syntax.IDPattern:
+		r.defineVar(pat.Name.Lexeme)
+	default:
+		panic("Not implemented pattern kind to define variable(s) from.")
+	}
+}
+
 func (r *resolver) resolveTypeExpr(
 	typeExpr syntax.TypeExpr,
 ) (err *resolvingError) {
@@ -278,7 +287,7 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 		err = r.resolveAll(stmt.Stmts)
 	case syntax.VarStmt:
 		if stmt.Initializer == nil {
-			r.defineVar(stmt.Name.Lexeme)
+			r.definePatternVars(stmt.Pat)
 
 			if stmt.Type != nil {
 				err = r.resolveTypeExpr(stmt.Type)
@@ -290,11 +299,11 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 		// so it is declared before resolving its body:
 		switch expr := stmt.Initializer.(type) {
 		case syntax.FuncExpr:
-			r.defineVar(stmt.Name.Lexeme)
+			r.definePatternVars(stmt.Pat)
 			err = r.resolveExpr(expr)
 		default:
 			err = r.resolveExpr(expr)
-			r.defineVar(stmt.Name.Lexeme)
+			r.definePatternVars(stmt.Pat)
 		}
 
 		if stmt.Type != nil {

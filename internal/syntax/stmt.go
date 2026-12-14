@@ -33,7 +33,7 @@ type PrintStmt struct {
 type VarStmt struct {
 	stmt
 
-	Name        Token
+	Pat         Pattern
 	Type        TypeExpr
 	Initializer Expr
 }
@@ -146,7 +146,7 @@ func NewPrintStmt(expr Expr, loc Location) PrintStmt {
 }
 
 func NewVarStmt(
-	name Token,
+	pat Pattern,
 	valueType TypeExpr,
 	initializer Expr,
 	loc Location,
@@ -154,7 +154,7 @@ func NewVarStmt(
 	return VarStmt{
 		stmt: newStmt(loc),
 
-		Name:        name,
+		Pat:         pat,
 		Type:        valueType,
 		Initializer: initializer,
 	}

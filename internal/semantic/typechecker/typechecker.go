@@ -492,7 +492,7 @@ func (c *checker) checkVarStmt(stmt syntax.VarStmt) (err *typeError) {
 	}
 
 	define := func() {
-		c.Context.defineVar(stmt.Name.Lexeme, typ)
+		c.Context.definePatternVars(stmt.Pat, typ)
 	}
 
 	// Just like in the resolver, a function must be able to refer to itself,
@@ -509,20 +509,17 @@ func (c *checker) checkVarStmt(stmt syntax.VarStmt) (err *typeError) {
 			// There is no way to infer type with no initializer, so a type should've
 			// been specified.
 			c.reportErrorAt(
-				fmt.Sprintf(
-					"Expected type in definition of '%s' with no initializer.",
-					stmt.Name.Lexeme,
-				),
-				stmt.Name.Location(),
+				"Expected type in definition with no initializer.",
+				stmt.Pat.Location(),
 			)
 		} else if !typ.Accepts(types.Nil{}) {
 			c.reportErrorAt(
 				fmt.Sprintf(
-					"'%s' (of type %s) cannot be left uninitialized because it can't "+
-						"be nil.",
-					stmt.Name.Lexeme, typ,
+					"Variable declaration need initializer because type %s cannot"+
+						" be nil.",
+					typ,
 				),
-				stmt.Name.Location(),
+				stmt.Pat.Location(),
 			)
 		}
 		return
@@ -542,8 +539,9 @@ func (c *checker) checkVarStmt(stmt syntax.VarStmt) (err *typeError) {
 	if !typ.Accepts(got) {
 		c.reportErrorAt(
 			fmt.Sprintf(
-				"Cannot initialize '%s' (of type %s) with value of type %s.",
-				stmt.Name.Lexeme, typ, got,
+				"Cannot use initializer of type %s where %s is expected"+
+					" in variable declaration.",
+				typ, got,
 			),
 			stmt.Initializer.Location(),
 		)
@@ -692,7 +690,7 @@ func (c *checker) checkStmt(stmt syntax.Stmt, ret types.Type) (err *typeError) {
 	if _, ok := c.BadStmts[stmt.ID()]; ok {
 		switch stmt := stmt.(type) {
 		case syntax.VarStmt:
-			c.Context.defineVar(stmt.Name.Lexeme, types.Invalid{})
+			c.Context.definePatternVars(stmt.Pat, types.Invalid{})
 		}
 
 		return
