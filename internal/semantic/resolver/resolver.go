@@ -321,6 +321,7 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 
 		switch expr := stmt.LValue.(type) {
 		case syntax.VarExpr:
+		case syntax.TupleExpr:
 
 		// TODO: Add case for field access expressions
 		case syntax.TupleIdxExpr:

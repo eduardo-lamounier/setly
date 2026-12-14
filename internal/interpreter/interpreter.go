@@ -364,6 +364,36 @@ func (i *interpreter) definePatternVars(
 	}
 }
 
+func (i *interpreter) assignExprTo(
+	expr syntax.Expr, typ types.Type, value runtime.Value,
+) (*runtime.Error, completion) {
+	switch expr := expr.(type) {
+	case syntax.VarExpr:
+		distance := i.Vars[int(expr.ID())]
+		i.Environment.AssignAt(expr.Name.Lexeme, typ, value, distance)
+	case syntax.TupleExpr:
+		value := value.(runtime.Tuple)
+		typ := typ.(types.Tuple)
+
+		for idx, expr := range expr.Exprs {
+			i.assignExprTo(expr, typ.Types[idx], value.Values[idx])
+		}
+	case syntax.TupleIdxExpr:
+		tuple, _, err := i.evaluate(expr.Tuple)
+		if err != nil {
+			return err, nil
+		}
+
+		idx := int(expr.Idx.LiteralValue.(float64))
+		t := tuple.(runtime.Tuple)
+		t.Set(idx, value, typ)
+	default:
+		panic("Not implemented expression to assign value to.")
+	}
+
+	return nil, normalCompletion{}
+}
+
 func (i *interpreter) execute(
 	stmt syntax.Stmt,
 ) (*runtime.Error, completion) {
@@ -416,21 +446,7 @@ func (i *interpreter) execute(
 			return err, nil
 		}
 
-		switch expr := stmt.LValue.(type) {
-		default:
-		case syntax.VarExpr:
-			distance := i.Vars[int(expr.ID())]
-			i.Environment.AssignAt(expr.Name.Lexeme, typ, value, distance)
-		case syntax.TupleIdxExpr:
-			tuple, _, err := i.evaluate(expr.Tuple)
-			if err != nil {
-				return err, nil
-			}
-
-			idx := int(expr.Idx.LiteralValue.(float64))
-			t := tuple.(runtime.Tuple)
-			t.Set(idx, value, typ)
-		}
+		return i.assignExprTo(stmt.LValue, typ, value)
 	case syntax.BlockStmt:
 		return i.executeBlock(stmt.Stmts, runtime.NewEnvironment(i.Environment))
 	case syntax.IfStmt:

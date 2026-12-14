@@ -350,6 +350,24 @@ func (c *checker) validateTupleIndexing(
 	return
 }
 
+func (c *checker) inferTupleExpr(
+	expr syntax.TupleExpr,
+) (typ types.Type, err *typeError) {
+	tupleTypes := make([]types.Type, len(expr.Exprs))
+	for i, tupleExpr := range expr.Exprs {
+		var tupleType types.Type
+		tupleType, err = c.inferExpr(tupleExpr, true)
+		if err != nil {
+			return
+		}
+
+		tupleTypes[i] = tupleType
+	}
+
+	typ = types.NewTuple(tupleTypes...)
+	return
+}
+
 func (c *checker) inferTupleIdxExpr(
 	expr syntax.TupleIdxExpr,
 ) (typ types.Type, err *typeError) {
@@ -447,18 +465,7 @@ func (c *checker) inferExpr(
 
 		typ = types.Bool{}
 	case syntax.TupleExpr:
-		tupleTypes := make([]types.Type, len(expr.Exprs))
-		for i, tupleExpr := range expr.Exprs {
-			var tupleType types.Type
-			tupleType, err = c.inferExpr(tupleExpr, true)
-			if err != nil {
-				return
-			}
-
-			tupleTypes[i] = tupleType
-		}
-
-		typ = types.NewTuple(tupleTypes...)
+		typ, err = c.inferTupleExpr(expr)
 	case syntax.TupleIdxExpr:
 		typ, err = c.inferTupleIdxExpr(expr)
 	default:
@@ -555,9 +562,50 @@ func (c *checker) checkLetStmt(stmt syntax.LetStmt) (err *typeError) {
 func (c *checker) checkAssignStmt(stmt syntax.AssignStmt) (err *typeError) {
 	var typ types.Type
 
+	var got types.Type
+	got, err = c.inferExpr(stmt.RValue, true)
+	if err != nil {
+		return
+	}
+
+	reportMismatch := func(
+		got types.Type,
+		typ types.Type,
+		loc syntax.Location,
+	) {
+		c.reportErrorAt(
+			fmt.Sprintf(
+				"Cannot use value of type %s as %s in assignment.",
+				got, typ,
+			),
+			loc,
+		)
+		err = &typeError{}
+	}
+
 	switch expr := stmt.LValue.(type) {
 	case syntax.VarExpr:
 		typ = c.Context.accessVarAt(expr.Name.Lexeme, c.Vars[int(stmt.ID())])
+	case syntax.TupleExpr:
+		typ, err = c.inferTupleExpr(expr)
+		if err != nil {
+			return
+		}
+
+		if !typ.Accepts(got) {
+			reportMismatch(got, typ, stmt.RValue.Location())
+			return
+		}
+
+		typ := typ.(types.Tuple)
+		got := got.(types.Tuple)
+		for i := range expr.Exprs {
+			if !typ.Types[i].Accepts(got.Types[i]) {
+				reportMismatch(got.Types[i], typ.Types[i], expr.Exprs[i].Location())
+			}
+		}
+
+		return
 	case syntax.TupleIdxExpr:
 		typ, err = c.inferExpr(expr.Tuple, true)
 		if err != nil {
@@ -582,21 +630,8 @@ func (c *checker) checkAssignStmt(stmt syntax.AssignStmt) (err *typeError) {
 		panic("Assignment not implemented for expression kind.")
 	}
 
-	var got types.Type
-	got, err = c.inferExpr(stmt.RValue, true)
-	if err != nil {
-		return
-	}
-
 	if !typ.Accepts(got) {
-		c.reportErrorAt(
-			fmt.Sprintf(
-				"Cannot use value of type %s as %s in assignment.",
-				got, typ,
-			),
-			stmt.RValue.Location(),
-		)
-		err = &typeError{}
+		reportMismatch(got, typ, stmt.RValue.Location())
 		return
 	}
 
