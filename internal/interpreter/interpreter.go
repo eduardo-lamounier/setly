@@ -326,7 +326,7 @@ func (i *interpreter) evaluate(
 			Types:  tupleTypes,
 		}
 		return tuple, types.NewTuple(tupleTypes...), nil
-	case syntax.TupleGetExpr:
+	case syntax.TupleIdxExpr:
 		tuple, _, err := i.evaluate(expr.Tuple)
 		if err != nil {
 			return nil, nil, err
@@ -421,7 +421,7 @@ func (i *interpreter) execute(
 		case syntax.VarExpr:
 			distance := i.Vars[int(expr.ID())]
 			i.Environment.AssignAt(expr.Name.Lexeme, typ, value, distance)
-		case syntax.TupleGetExpr:
+		case syntax.TupleIdxExpr:
 			tuple, _, err := i.evaluate(expr.Tuple)
 			if err != nil {
 				return err, nil

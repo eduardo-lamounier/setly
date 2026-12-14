@@ -87,7 +87,7 @@ type TupleExpr struct {
 	Exprs []Expr
 }
 
-type TupleGetExpr struct {
+type TupleIdxExpr struct {
 	expr
 
 	Tuple Expr
@@ -234,8 +234,8 @@ func NewTupleExpr(exprs []Expr, loc Location) TupleExpr {
 	}
 }
 
-func NewTupleGetExpr(tuple Expr, idx Token) TupleGetExpr {
-	return TupleGetExpr{
+func NewTupleIdxExpr(tuple Expr, idx Token) TupleIdxExpr {
+	return TupleIdxExpr{
 		expr: newExpr(tuple.Location()),
 
 		Tuple: tuple,

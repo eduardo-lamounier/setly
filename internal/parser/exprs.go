@@ -246,7 +246,7 @@ func (p *parser) callExpr() (expr syntax.Expr, err *parsingError) {
 					return
 				}
 
-				expr = syntax.NewTupleGetExpr(expr, idx)
+				expr = syntax.NewTupleIdxExpr(expr, idx)
 			default:
 				p.reportError(
 					fmt.Sprintf("Expected field after '.', got '%s'.", p.peek().Lexeme),

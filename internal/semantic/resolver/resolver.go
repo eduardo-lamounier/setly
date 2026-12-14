@@ -197,7 +197,7 @@ func (r *resolver) resolveExpr(expr syntax.Expr) (err *resolvingError) {
 				err = e
 			}
 		}
-	case syntax.TupleGetExpr:
+	case syntax.TupleIdxExpr:
 		err = r.resolveExpr(expr.Tuple)
 	default:
 		panic("Not implemented expression kind to resolve.")
@@ -323,7 +323,7 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 		case syntax.VarExpr:
 
 		// TODO: Add case for field access expressions
-		case syntax.TupleGetExpr:
+		case syntax.TupleIdxExpr:
 		default:
 			r.reportErrorAt("Invalid assignment target.", expr.Location())
 			err = &resolvingError{}

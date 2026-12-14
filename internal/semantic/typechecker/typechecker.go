@@ -350,8 +350,8 @@ func (c *checker) validateTupleIndexing(
 	return
 }
 
-func (c *checker) inferTupleGetExpr(
-	expr syntax.TupleGetExpr,
+func (c *checker) inferTupleIdxExpr(
+	expr syntax.TupleIdxExpr,
 ) (typ types.Type, err *typeError) {
 	var tuple types.Type
 	tuple, err = c.inferExpr(expr.Tuple, true)
@@ -459,8 +459,8 @@ func (c *checker) inferExpr(
 		}
 
 		typ = types.NewTuple(tupleTypes...)
-	case syntax.TupleGetExpr:
-		typ, err = c.inferTupleGetExpr(expr)
+	case syntax.TupleIdxExpr:
+		typ, err = c.inferTupleIdxExpr(expr)
 	default:
 		panic("Not implemented expression kind to type check.")
 	}
@@ -558,7 +558,7 @@ func (c *checker) checkAssignStmt(stmt syntax.AssignStmt) (err *typeError) {
 	switch expr := stmt.LValue.(type) {
 	case syntax.VarExpr:
 		typ = c.Context.accessVarAt(expr.Name.Lexeme, c.Vars[int(stmt.ID())])
-	case syntax.TupleGetExpr:
+	case syntax.TupleIdxExpr:
 		typ, err = c.inferExpr(expr.Tuple, true)
 		if err != nil {
 			return
