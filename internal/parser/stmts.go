@@ -1,10 +1,6 @@
 package parser
 
-import (
-	"slices"
-
-	"github.com/eduardo-lamounier/setly/internal/syntax"
-)
+import "github.com/eduardo-lamounier/setly/internal/syntax"
 
 // NOTE: ***********************************************************************
 // The notation used to define the grammar rules is documented in
@@ -291,7 +287,7 @@ func (p *parser) continueStmt() (stmt syntax.Stmt, err *parsingError) {
 	return
 }
 
-// assignmentStmt ::= ( lvalue "=" { lvalue "=" } expr ) | exprStmt .
+// assignmentStmt ::= ( lvalue "=" expr ) | exprStmt .
 //
 // lvalue ::= [ callExpr "." ] ( ID | TUPLE_IDX ) .
 func (p *parser) assignmentStmt() (stmt syntax.Stmt, err *parsingError) {
@@ -301,10 +297,7 @@ func (p *parser) assignmentStmt() (stmt syntax.Stmt, err *parsingError) {
 		return
 	}
 
-	loc := expr.Location()
-	var stmts []syntax.Stmt
-
-	for p.match(syntax.TokenEqual) {
+	if p.match(syntax.TokenEqual) {
 		equals := p.prev()
 
 		var value syntax.Expr
@@ -315,33 +308,17 @@ func (p *parser) assignmentStmt() (stmt syntax.Stmt, err *parsingError) {
 
 		switch expr := expr.(type) {
 		case syntax.VarExpr:
-			stmts = append(
-				stmts,
-				syntax.NewAssignStmt(expr.Name, value),
-			)
+			stmt = syntax.NewAssignStmt(expr.Name, value)
 
 		// TODO: Add case for field access expressions
 		case syntax.TupleGetExpr:
-			stmts = append(
-				stmts,
-				syntax.NewTupleSetStmt(expr.Tuple, expr.Idx, value),
-			)
+			stmt = syntax.NewTupleSetStmt(expr.Tuple, expr.Idx, value)
 		default:
 			p.reportErrorAt(equals, "Invalid assignment target.")
 			err = &parsingError{}
-			return
 		}
-
-		expr = value
 	}
 
-	// If there is:
-	//   a = b = 10
-	// 'b' should be assigned to 10 before 'a' is assigned to 'b',
-	// so we reverse 'stmts' to get the assignments from right to left:
-	slices.Reverse(stmts)
-
-	stmt = syntax.NewBlockStmt(stmts, loc)
 	return
 }
 
