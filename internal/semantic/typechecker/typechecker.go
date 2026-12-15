@@ -548,7 +548,7 @@ func (c *checker) checkLetStmt(stmt syntax.LetStmt) (err *typeError) {
 			fmt.Sprintf(
 				"Cannot use initializer of type %s where %s is expected"+
 					" in variable declaration.",
-				typ, got,
+				got, typ,
 			),
 			stmt.Initializer.Location(),
 		)
