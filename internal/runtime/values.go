@@ -38,7 +38,7 @@ type Func struct {
 }
 
 type NativeFunc struct {
-	name           *string
+	name           string
 	arity          int
 	parameterTypes []types.Type
 	parameterNames []string
@@ -53,7 +53,7 @@ type Tuple struct {
 }
 
 var NativePrint = NativeFunc{
-	new("print"),
+	"print",
 	1,
 	types.NativePrint.ParamsType,
 	[]string{"s"},
@@ -165,11 +165,7 @@ func (f Func) Stringify() string {
 }
 
 func (f NativeFunc) Stringify() string {
-	if f.name != nil {
-		return "<function " + *f.name + ">"
-	}
-
-	return "<function>"
+	return "<function " + f.name + ">"
 }
 
 func (t Tuple) Stringify() string {
