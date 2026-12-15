@@ -406,19 +406,6 @@ func (i *interpreter) execute(
 	}
 
 	switch stmt := stmt.(type) {
-	case syntax.PrintStmt:
-		// Returns early if no expr was passed:
-		if stmt.Expr == nil {
-			fmt.Println()
-			return nil, normalCompletion{}
-		}
-
-		value, _, err := i.evaluate(stmt.Expr)
-		if err != nil {
-			return err, nil
-		}
-
-		fmt.Println(value.Stringify())
 	case syntax.ExprStmt:
 		value, _, err := i.evaluate(stmt.Expr)
 		if err != nil {

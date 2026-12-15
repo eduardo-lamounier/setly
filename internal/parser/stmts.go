@@ -7,35 +7,6 @@ import "github.com/eduardo-lamounier/setly/internal/syntax"
 // 'parser.go' in this package.
 // *****************************************************************************
 
-// printStmt ::= "print" "(" [ expr ] ")" .
-func (p *parser) printStmt() (stmt syntax.Stmt, err *parsingError) {
-	loc := p.prev().Location()
-
-	if p.expect(syntax.TokenParenL) == nil {
-		err = &parsingError{}
-		return
-	}
-
-	if p.match(syntax.TokenParenR) {
-		stmt = syntax.NewPrintStmt(nil, loc)
-		return
-	}
-
-	var expr syntax.Expr
-	expr, err = p.expr()
-	if err != nil {
-		return
-	}
-
-	if p.expect(syntax.TokenParenR) == nil {
-		err = &parsingError{}
-		return
-	}
-
-	stmt = syntax.NewPrintStmt(expr, loc)
-	return
-}
-
 // exprStmt ::= expr .
 func (p *parser) exprStmt() (stmt syntax.Stmt, err *parsingError) {
 	var expr syntax.Expr
@@ -312,12 +283,10 @@ func (p *parser) assignmentStmt() (stmt syntax.Stmt, err *parsingError) {
 	return
 }
 
-// stmt ::= printStmt | blockStmt | ifStmt | whileStmt | forNumStmt | repeatStmt
+// stmt ::= blockStmt | ifStmt | whileStmt | forNumStmt | repeatStmt
 // | returnStmt | breakStmt | continueStmt | exprStmt .
 func (p *parser) stmt() (stmt syntax.Stmt, err *parsingError) {
 	switch {
-	case p.match(syntax.TokenPrint):
-		return p.printStmt()
 	case p.match(syntax.TokenBraceL):
 		loc := p.prev().Location()
 

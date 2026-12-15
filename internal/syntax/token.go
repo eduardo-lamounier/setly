@@ -63,7 +63,6 @@ const (
 	TokenBy
 	TokenBreak
 	TokenContinue
-	TokenPrint
 	TokenFunc
 	TokenReturn
 	TokenLet
@@ -95,7 +94,6 @@ var KeywordForLexeme = map[string]TokenKind{
 	"while":    TokenWhile,
 	"repeat":   TokenRepeat,
 	"for":      TokenFor,
-	"print":    TokenPrint,
 	"func":     TokenFunc,
 	"return":   TokenReturn,
 	"let":      TokenLet,
@@ -157,7 +155,6 @@ var lexemeForTokenKind = map[TokenKind]string{
 	TokenBy:       "by",
 	TokenBreak:    "break",
 	TokenContinue: "continue",
-	TokenPrint:    "print",
 	TokenFunc:     "func",
 	TokenReturn:   "return",
 	TokenLet:      "let",
@@ -219,7 +216,6 @@ var tokenKindsToString = map[TokenKind]string{
 	TokenBy:       "BY",
 	TokenBreak:    "BREAK",
 	TokenContinue: "CONTINUE",
-	TokenPrint:    "PRINT",
 	TokenFunc:     "FUNC",
 	TokenReturn:   "RETURN",
 	TokenLet:      "LET",

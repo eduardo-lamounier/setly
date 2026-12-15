@@ -24,12 +24,6 @@ type ExprStmt struct {
 	Expr Expr
 }
 
-type PrintStmt struct {
-	stmt
-
-	Expr Expr
-}
-
 type LetStmt struct {
 	stmt
 
@@ -124,14 +118,6 @@ func newStmt(loc Location) stmt {
 func NewExprStmt(expr Expr) ExprStmt {
 	return ExprStmt{
 		stmt: newStmt(expr.Location()),
-
-		Expr: expr,
-	}
-}
-
-func NewPrintStmt(expr Expr, loc Location) PrintStmt {
-	return PrintStmt{
-		stmt: newStmt(loc),
 
 		Expr: expr,
 	}

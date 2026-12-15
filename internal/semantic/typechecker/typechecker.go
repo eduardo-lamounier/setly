@@ -714,8 +714,6 @@ func (c *checker) checkStmt(stmt syntax.Stmt, ret types.Type) (err *typeError) {
 	switch stmt := stmt.(type) {
 	case syntax.ExprStmt:
 		_, err = c.inferExpr(stmt.Expr, false)
-	case syntax.PrintStmt:
-		_, err = c.inferExpr(stmt.Expr, true)
 	case syntax.LetStmt:
 		err = c.checkLetStmt(stmt)
 	case syntax.AssignStmt:

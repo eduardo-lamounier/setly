@@ -402,8 +402,6 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 		if err == nil {
 			err = e
 		}
-	case syntax.PrintStmt:
-		err = r.resolveExpr(stmt.Expr)
 	case syntax.ReturnStmt:
 		if r.EnclosingFunc == nil {
 			r.reportErrorAt("Can't return outside a function.", stmt.Location())

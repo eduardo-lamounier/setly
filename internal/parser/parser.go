@@ -151,7 +151,6 @@ func (p *parser) synchronize() {
 			syntax.TokenFor,
 			syntax.TokenWhile,
 			syntax.TokenIf,
-			syntax.TokenPrint,
 			syntax.TokenReturn:
 			return
 		}
