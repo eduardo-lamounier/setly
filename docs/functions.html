@@ -50,7 +50,6 @@
         <h2>Anonymous functions</h2>
         <p>In Setly, you can define functions that have no name. Here we pass an anonymous function as a parameter to another function.</p>
         <p>The code prints "6", since 2 is passed to the anonymous function as <code>x</code>.</p>
-        <p>Notice the callback function has its parameter and return types infeered. This works because <code>apply</code> already has the function signature for <code>f</code> in its definition.</p>
       </div>   
       <pre><code><span class="keyword">func</span> apply(
   f: <span class="keyword">func</span>(x: <span class="type">number</span>) -&gt; <span class="type">number</span>,
@@ -60,7 +59,7 @@
 }
 
 <span class="keyword">let</span> res = apply(
-  <span class="keyword">func</span>(x) {
+  <span class="keyword">func</span>(x: <span class="type">number</span>) -&gt; <span class="type">number</span> {
     <span class="keyword">return</span> <span class="literal">3</span>*x
   },
   <span class="literal">2</span>,
