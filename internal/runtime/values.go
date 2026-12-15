@@ -67,7 +67,7 @@ func (f Func) String() string {
 		)
 	}
 
-	if f.Declaration.ReturnType != nil {
+	if f.Declaration.ReturnType == nil {
 		return fmt.Sprintf("func(%s)", strings.Join(params, ","))
 	}
 
