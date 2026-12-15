@@ -106,7 +106,7 @@ func (i *interpreter) executeBlock(
 	return nil, normalCompletion{}
 }
 
-func (i *interpreter) callFunction(
+func (i *interpreter) callFunc(
 	function runtime.Func, arguments []runtime.Value,
 ) (runtime.Value, types.Type, *runtime.Error) {
 	environment := runtime.NewEnvironment(function.Closure)
@@ -132,6 +132,19 @@ func (i *interpreter) callFunction(
 	}
 
 	return v, t, nil
+}
+
+func (i *interpreter) call(
+	callable runtime.Callable, arguments []runtime.Value,
+) (runtime.Value, types.Type, *runtime.Error) {
+	switch callable := callable.(type) {
+	case runtime.Func:
+		return i.callFunc(callable, arguments)
+	case runtime.NativeFunc:
+		return callable.Call(arguments)
+	default:
+		panic("Not implemented callable value kind to call.")
+	}
 }
 
 func (i *interpreter) lookUpVar(
@@ -265,16 +278,7 @@ func (i *interpreter) evaluate(
 			arguments = append(arguments, v)
 		}
 
-		function := callee.(runtime.Func)
-
-		if function.Arity() != len(arguments) {
-			panic(fmt.Sprintf(
-				"Wrong amount of arguments passed to function. Expected %d, got %d.",
-				function.Arity(), len(arguments),
-			))
-		}
-
-		return i.callFunction(function, arguments)
+		return i.call(callee.(runtime.Callable), arguments)
 	case syntax.TypeAssertExpr:
 		value, got, err := i.evaluate(expr.Value)
 		if err != nil {
