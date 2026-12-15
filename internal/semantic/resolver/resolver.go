@@ -486,10 +486,17 @@ func Resolve(
 		Types:    make(map[syntax.TypeExprID]int),
 	}
 
+	// NOTE:
+	// * Types and variables defined here should be also defined in the type
+	// checker's context;
+	// * Variables should be also defined in the runtime's environment table.
+
 	r.defineType("number")
 	r.defineType("string")
 	r.defineType("bool")
 	r.defineType("nil")
+
+	r.defineVar("native_print")
 
 	_ = r.resolveAll(stmts)
 	return r.Vars, r.Types, r.HadError, r.Diagnostics

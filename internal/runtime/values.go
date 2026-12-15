@@ -52,6 +52,19 @@ type Tuple struct {
 	Types  []types.Type
 }
 
+var NativePrint = NativeFunc{
+	new("native_print"),
+	1,
+	types.NativePrint.ParamsType,
+	[]string{"s"},
+	types.NativePrint.ReturnType,
+
+	func(arguments []Value) (Value, types.Type, *Error) {
+		fmt.Println(arguments[0].Stringify())
+		return nil, nil, nil
+	},
+}
+
 func (f Func) aCallable()       {}
 func (f NativeFunc) aCallable() {}
 
