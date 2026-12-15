@@ -25,6 +25,7 @@ func globalContext() *context {
 		// resolver;
 		// * Variables should be also defined in the runtime's environment table.
 
+		global.defineType("any", types.Any{})
 		global.defineType("number", types.Number{})
 		global.defineType("string", types.String{})
 		global.defineType("bool", types.Bool{})

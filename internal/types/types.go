@@ -20,6 +20,8 @@ type Type interface {
 
 type Invalid struct{}
 
+type Any struct{}
+
 type Number struct{}
 
 type String struct{}
@@ -49,6 +51,7 @@ type Named struct {
 var NativePrint = NewFunc([]Type{String{}}, nil)
 
 func (t Invalid) aType() {}
+func (t Any) aType()     {}
 func (t Number) aType()  {}
 func (t String) aType()  {}
 func (t Bool) aType()    {}
@@ -60,6 +63,11 @@ func (t Named) aType()   {}
 
 func (t Invalid) Equals(other Type) bool {
 	return true
+}
+
+func (t Any) Equals(other Type) bool {
+	_, ok := other.(Any)
+	return ok
 }
 
 func (t Number) Equals(other Type) bool {
@@ -181,6 +189,10 @@ func (t Invalid) Accepts(other Type) bool {
 	return t.Equals(other)
 }
 
+func (t Any) Accepts(other Type) bool {
+	return true
+}
+
 func (t Number) Accepts(other Type) bool {
 	return t.Equals(other)
 }
@@ -230,6 +242,10 @@ func (t Named) Accepts(other Type) bool {
 
 func (t Invalid) String() string {
 	return "[type error]"
+}
+
+func (t Any) String() string {
+	return "any"
 }
 
 func (t Number) String() string {
@@ -331,6 +347,8 @@ func Overlaps(a Type, b Type) bool {
 	}
 
 	switch a := a.(type) {
+	case Any:
+		return true
 	case Union:
 		return unionOverlapsWith(a, b)
 	case Named:
@@ -339,6 +357,8 @@ func Overlaps(a Type, b Type) bool {
 		return true
 	default:
 		switch b := b.(type) {
+		case Any:
+			return true
 		case Union:
 			return unionOverlapsWith(b, a)
 		case Named:

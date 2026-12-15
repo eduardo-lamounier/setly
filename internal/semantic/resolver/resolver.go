@@ -491,6 +491,7 @@ func Resolve(
 	// checker's context;
 	// * Variables should be also defined in the runtime's environment table.
 
+	r.defineType("any")
 	r.defineType("number")
 	r.defineType("string")
 	r.defineType("bool")
