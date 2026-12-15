@@ -1,7 +1,9 @@
 package runtime
 
 import (
+	"bufio"
 	"fmt"
+	"os"
 	"strconv"
 	"strings"
 
@@ -52,6 +54,10 @@ type Tuple struct {
 	Values []Value
 	Types  []types.Type
 }
+
+var stdScanner = bufio.NewScanner(os.Stdin)
+
+// NOTE: These should also be defined in internal/types:
 
 var (
 	NativePrint = NativeFunc{
@@ -104,6 +110,29 @@ var (
 			return s, types.String{}, nil
 		},
 	}
+	NativeInput = NativeFunc{
+		"input",
+		0,
+		types.NativeInput.ParamsType,
+		[]string{},
+		types.NativeInput.ReturnType,
+
+		func(line int, arguments []Value) (Value, types.Type, *Error) {
+			s := String("")
+			if stdScanner.Scan() {
+				s = String(stdScanner.Text())
+			}
+
+			if stdScanner.Err() != nil {
+				return nil, nil, &Error{
+					Line:    line,
+					Message: "Something went wrong when reading from the user.",
+				}
+			}
+
+			return s, nil, nil
+		},
+	}
 )
 
 var NativeFunctions = map[string]struct {
@@ -121,6 +150,10 @@ var NativeFunctions = map[string]struct {
 	"tostr": {
 		Value: NativeToStr,
 		Type:  types.NativeToStr,
+	},
+	"input": {
+		Value: NativeInput,
+		Type:  types.NativeInput,
 	},
 }
 

@@ -48,16 +48,20 @@ type Named struct {
 	Underlying Type
 }
 
+// NOTE: These should also be defined in internal/runtime:
+
 var (
 	NativePrint = NewFunc([]Type{Any{}}, nil)
 	NativeToNum = NewFunc([]Type{String{}}, Number{})
 	NativeToStr = NewFunc([]Type{Number{}}, String{})
+	NativeInput = NewFunc([]Type{}, String{})
 )
 
 var NativeFunctions = map[string]Func{
 	"print": NativePrint,
 	"tonum": NativeToNum,
 	"tostr": NativeToStr,
+	"input": NativeInput,
 }
 
 func (t Invalid) aType() {}
