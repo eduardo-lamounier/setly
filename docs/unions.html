@@ -56,7 +56,7 @@ exit status 1</code></pre>
         <h2>Type checking</h2>
         <p>You can use the <code>is</code> keyword to check the type of the value that an union holds at runtime.</p>              
         <p>In this case, <code>'z' is nil.</code> will be printed.</p>
-        <p>Notice that inside the first branch, for instance, if you wanted to print the number, you'd need to do a type assertion and then use it as a number.</p>
+        <p>Notice that inside the first branch, for instance, if you wanted to multiply the number, you'd need to do a type assertion and then use it as a number.</p>
       </div>
       <pre><code><span class="keyword">let</span> z: <span class="type">number</span> | <span class="type">string</span> | <span class="type">nil</span> = <span class="literal">nil</span>
 <span class="keyword">if</span> z <span class="keyword">is</span> <span class="type">number</span> {
