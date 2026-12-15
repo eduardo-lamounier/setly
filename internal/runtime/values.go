@@ -24,9 +24,27 @@ type Bool bool
 
 type Nil struct{}
 
+type Callable interface {
+	Value
+
+	aCallable()
+
+	Arity() int
+}
+
 type Func struct {
 	Declaration syntax.FuncExpr
 	Closure     *Environment
+}
+
+type NativeFunc struct {
+	name           *string
+	arity          int
+	parameterTypes []types.Type
+	parameterNames []string
+	returnType     types.Type
+
+	Call func(arguments []Value) (Value, types.Type, *Error)
 }
 
 type Tuple struct {
@@ -34,12 +52,16 @@ type Tuple struct {
 	Types  []types.Type
 }
 
-func (n Number) value() {}
-func (s String) value() {}
-func (b Bool) value()   {}
-func (n Nil) value()    {}
-func (f Func) value()   {}
-func (t Tuple) value()  {}
+func (f Func) aCallable()       {}
+func (f NativeFunc) aCallable() {}
+
+func (n Number) value()     {}
+func (s String) value()     {}
+func (b Bool) value()       {}
+func (n Nil) value()        {}
+func (f Func) value()       {}
+func (f NativeFunc) value() {}
+func (t Tuple) value()      {}
 
 func (n Number) String() string {
 	return n.Stringify()
@@ -77,6 +99,26 @@ func (f Func) String() string {
 	)
 }
 
+func (f NativeFunc) String() string {
+	params := make([]string, f.Arity())
+
+	for i := range f.arity {
+		params[i] = fmt.Sprintf(
+			"%s %s",
+			f.parameterNames[i], f.parameterTypes[i],
+		)
+	}
+
+	if f.returnType == nil {
+		return fmt.Sprintf("func(%s)", strings.Join(params, ","))
+	}
+
+	return fmt.Sprintf(
+		"func(%s) -> %s",
+		strings.Join(params, ","), f.returnType,
+	)
+}
+
 func (t Tuple) String() string {
 	return t.Stringify()
 }
@@ -104,6 +146,14 @@ func (n Nil) Stringify() string {
 func (f Func) Stringify() string {
 	if f.Declaration.Name != nil {
 		return "<function " + f.Declaration.Name.Lexeme + ">"
+	}
+
+	return "<function>"
+}
+
+func (f NativeFunc) Stringify() string {
+	if f.name != nil {
+		return "<function " + *f.name + ">"
 	}
 
 	return "<function>"
@@ -142,6 +192,10 @@ func ValueFromLiteral(literal any) Value {
 
 func (f Func) Arity() int {
 	return len(f.Declaration.Parameters)
+}
+
+func (f NativeFunc) Arity() int {
+	return f.arity
 }
 
 func (t Tuple) Get(idx int) (value Value, typ types.Type) {
