@@ -2,6 +2,7 @@ package runtime
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/eduardo-lamounier/setly/internal/syntax"
@@ -44,7 +45,7 @@ type NativeFunc struct {
 	parameterNames []string
 	returnType     types.Type
 
-	Call func(arguments []Value) (Value, types.Type, *Error)
+	Call func(line int, arguments []Value) (Value, types.Type, *Error)
 }
 
 type Tuple struct {
@@ -52,16 +53,74 @@ type Tuple struct {
 	Types  []types.Type
 }
 
-var NativePrint = NativeFunc{
-	"print",
-	1,
-	types.NativePrint.ParamsType,
-	[]string{"s"},
-	types.NativePrint.ReturnType,
+var (
+	NativePrint = NativeFunc{
+		"print",
+		1,
+		types.NativePrint.ParamsType,
+		[]string{"s"},
+		types.NativePrint.ReturnType,
 
-	func(arguments []Value) (Value, types.Type, *Error) {
-		fmt.Println(arguments[0].Stringify())
-		return nil, nil, nil
+		func(line int, arguments []Value) (Value, types.Type, *Error) {
+			fmt.Println(arguments[0].Stringify())
+			return nil, nil, nil
+		},
+	}
+	NativeToNum = NativeFunc{
+		"tonum",
+		1,
+		types.NativeToNum.ParamsType,
+		[]string{"s"},
+		types.NativePrint.ReturnType,
+
+		func(line int, arguments []Value) (Value, types.Type, *Error) {
+			s := arguments[0].(String)
+			var n Number
+
+			f, err := strconv.ParseFloat(string(s), 64)
+			if err != nil {
+				return nil, nil, &Error{
+					Line: line,
+					Message: fmt.Sprintf(
+						"Could not convert %s to a number.", s,
+					),
+				}
+			}
+
+			n = Number(f)
+			return n, types.Number{}, nil
+		},
+	}
+	NativeToStr = NativeFunc{
+		"tostr",
+		1,
+		types.NativeToStr.ParamsType,
+		[]string{"n"},
+		types.NativeToStr.ReturnType,
+
+		func(line int, arguments []Value) (Value, types.Type, *Error) {
+			s := String(arguments[0].String())
+
+			return s, types.String{}, nil
+		},
+	}
+)
+
+var NativeFunctions = map[string]struct {
+	Value NativeFunc
+	Type  types.Func
+}{
+	"print": {
+		Value: NativePrint,
+		Type:  types.NativePrint,
+	},
+	"tonum": {
+		Value: NativeToNum,
+		Type:  types.NativeToNum,
+	},
+	"tostr": {
+		Value: NativeToStr,
+		Type:  types.NativeToStr,
 	},
 }
 

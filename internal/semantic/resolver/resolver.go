@@ -7,6 +7,7 @@ import (
 
 	"github.com/eduardo-lamounier/setly/internal/diagnostics"
 	"github.com/eduardo-lamounier/setly/internal/syntax"
+	"github.com/eduardo-lamounier/setly/internal/types"
 	"github.com/eduardo-lamounier/setly/internal/util/stack"
 )
 
@@ -470,10 +471,10 @@ func (r *resolver) resolveAll(stmts []syntax.Stmt) (err *resolvingError) {
 func Resolve(
 	source string, stmts []syntax.Stmt, badStmts map[syntax.StmtID]struct{},
 ) (
-	vars map[int]int,
-	types map[syntax.TypeExprID]int,
-	hadError bool,
-	ds []diagnostics.Diagnostic,
+	map[int]int,
+	map[syntax.TypeExprID]int,
+	bool,
+	[]diagnostics.Diagnostic,
 ) {
 	global := newScope()
 	r := resolver{
@@ -484,18 +485,15 @@ func Resolve(
 		Types:    make(map[syntax.TypeExprID]int),
 	}
 
-	// NOTE:
-	// * Types and variables defined here should be also defined in the type
-	// checker's context;
-	// * Variables should be also defined in the runtime's environment table.
-
 	r.defineType("any")
 	r.defineType("number")
 	r.defineType("string")
 	r.defineType("bool")
 	r.defineType("nil")
 
-	r.defineVar("print")
+	for name := range types.NativeFunctions {
+		r.defineVar(name)
+	}
 
 	_ = r.resolveAll(stmts)
 	return r.Vars, r.Types, r.HadError, r.Diagnostics

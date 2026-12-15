@@ -48,7 +48,17 @@ type Named struct {
 	Underlying Type
 }
 
-var NativePrint = NewFunc([]Type{Any{}}, nil)
+var (
+	NativePrint = NewFunc([]Type{Any{}}, nil)
+	NativeToNum = NewFunc([]Type{String{}}, Number{})
+	NativeToStr = NewFunc([]Type{Number{}}, String{})
+)
+
+var NativeFunctions = map[string]Func{
+	"print": NativePrint,
+	"tonum": NativeToNum,
+	"tostr": NativeToStr,
+}
 
 func (t Invalid) aType() {}
 func (t Any) aType()     {}

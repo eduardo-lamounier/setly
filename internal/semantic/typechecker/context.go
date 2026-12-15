@@ -20,18 +20,15 @@ func globalContext() *context {
 	if global == nil {
 		global = newContext(nil)
 
-		// NOTE:
-		// * Types and variables defined here should be also defined in the
-		// resolver;
-		// * Variables should be also defined in the runtime's environment table.
-
 		global.defineType("any", types.Any{})
 		global.defineType("number", types.Number{})
 		global.defineType("string", types.String{})
 		global.defineType("bool", types.Bool{})
 		global.defineType("nil", types.Nil{})
 
-		global.defineVar("print", types.NativePrint)
+		for name, function := range types.NativeFunctions {
+			global.defineVar(name, function)
+		}
 	}
 
 	return global

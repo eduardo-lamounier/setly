@@ -135,13 +135,13 @@ func (i *interpreter) callFunc(
 }
 
 func (i *interpreter) call(
-	callable runtime.Callable, arguments []runtime.Value,
+	line int, callable runtime.Callable, arguments []runtime.Value,
 ) (runtime.Value, types.Type, *runtime.Error) {
 	switch callable := callable.(type) {
 	case runtime.Func:
 		return i.callFunc(callable, arguments)
 	case runtime.NativeFunc:
-		return callable.Call(arguments)
+		return callable.Call(line, arguments)
 	default:
 		panic("Not implemented callable value kind to call.")
 	}
@@ -278,7 +278,7 @@ func (i *interpreter) evaluate(
 			arguments = append(arguments, v)
 		}
 
-		return i.call(callee.(runtime.Callable), arguments)
+		return i.call(expr.Line(), callee.(runtime.Callable), arguments)
 	case syntax.TypeAssertExpr:
 		value, got, err := i.evaluate(expr.Value)
 		if err != nil {

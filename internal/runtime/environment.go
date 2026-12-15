@@ -18,11 +18,9 @@ func GlobalEnvironment() *Environment {
 	if globalEnvironment == nil {
 		globalEnvironment = NewEnvironment(nil)
 
-		// NOTE:
-		// Types and variables defined here should be also defined in the type
-		// checker's context and in the resolver.
-
-		globalEnvironment.Define("print", types.NativePrint, NativePrint)
+		for name, function := range NativeFunctions {
+			globalEnvironment.Define(name, function.Type, function.Value)
+		}
 	}
 
 	return globalEnvironment
