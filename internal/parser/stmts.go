@@ -1,10 +1,6 @@
 package parser
 
-import (
-	"slices"
-
-	"github.com/eduardo-lamounier/setly/internal/syntax"
-)
+import "github.com/eduardo-lamounier/setly/internal/syntax"
 
 // NOTE: ***********************************************************************
 // The notation used to define the grammar rules is documented in
@@ -291,47 +287,26 @@ func (p *parser) continueStmt() (stmt syntax.Stmt, err *parsingError) {
 	return
 }
 
-// assignmentStmt ::= ID "=" { ID "=" } expr
+// assignmentStmt ::= ( lvalue "=" expr ) | exprStmt .
+//
+// lvalue ::= [ callExpr "." ] ( ID | TUPLE_IDX ) .
 func (p *parser) assignmentStmt() (stmt syntax.Stmt, err *parsingError) {
-	name := p.peek()
-	p.advance()
-
-	p.advance() // Consumes the '='
-
-	loc := name.Location()
-	var stmts []syntax.Stmt
-
-	currentName := name
-
-	for p.check(syntax.TokenID) && p.checkNext(syntax.TokenEqual) {
-		stmts = append(
-			stmts,
-			syntax.NewAssignStmt(currentName, syntax.NewVarExpr(p.peek())),
-		)
-		currentName = p.peek()
-
-		p.advance()
-		p.advance() // The '='
-	}
-
-	var value syntax.Expr
-	value, err = p.expr()
+	var expr syntax.Expr
+	expr, err = p.expr()
 	if err != nil {
 		return
 	}
 
-	stmts = append(
-		stmts,
-		syntax.NewAssignStmt(currentName, value),
-	)
+	if p.match(syntax.TokenEqual) {
+		var value syntax.Expr
+		value, err = p.expr()
+		if err != nil {
+			return
+		}
 
-	// If there is:
-	//   a = b = 10
-	// 'b' should be assigned to 10 before 'a' is assigned to 'b',
-	// so we reverse 'stmts' to get the assignments from right to left:
-	slices.Reverse(stmts)
+		stmt = syntax.NewAssignStmt(expr, value)
+	}
 
-	stmt = syntax.NewBlockStmt(stmts, loc)
 	return
 }
 
@@ -365,10 +340,8 @@ func (p *parser) stmt() (stmt syntax.Stmt, err *parsingError) {
 		return p.breakStmt()
 	case p.match(syntax.TokenContinue):
 		return p.continueStmt()
-	case p.check(syntax.TokenID) && p.checkNext(syntax.TokenEqual):
-		return p.assignmentStmt()
 	default:
-		return p.exprStmt()
+		return p.assignmentStmt()
 	}
 
 	return

@@ -3,6 +3,7 @@ package typechecker
 import (
 	"fmt"
 
+	"github.com/eduardo-lamounier/setly/internal/syntax"
 	"github.com/eduardo-lamounier/setly/internal/types"
 )
 
@@ -67,6 +68,29 @@ func (c context) accessTypeAt(name string, distance int) types.Type {
 
 func (c *context) defineVar(name string, typ types.Type) {
 	c.vars[name] = typ
+}
+
+func (c *context) definePatternVars(pat syntax.Pattern, typ types.Type) {
+	switch pat := pat.(type) {
+	case syntax.IDPattern:
+		c.defineVar(pat.Name.Lexeme, typ)
+	case syntax.TuplePattern:
+		if t, ok := typ.(types.Named); ok {
+			typ = t.BaseType()
+		}
+
+		if typ, ok := typ.(types.Tuple); ok {
+			for i, pat := range pat.Pats {
+				c.definePatternVars(pat, typ.Types[i])
+			}
+			return
+		}
+
+		panic("Can't define variable(s) type(s) from pattern tuple" +
+			" if type isn't a tuple type.")
+	default:
+		panic("Not implemented pattern kind to define variable(s)'s type(s). from")
+	}
 }
 
 func (c context) accessVar(name string) types.Type {

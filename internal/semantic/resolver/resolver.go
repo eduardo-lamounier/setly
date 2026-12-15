@@ -190,6 +190,15 @@ func (r *resolver) resolveExpr(expr syntax.Expr) (err *resolvingError) {
 		if err == nil {
 			err = e
 		}
+	case syntax.TupleExpr:
+		for _, tupleExpr := range expr.Exprs {
+			e := r.resolveExpr(tupleExpr)
+			if err == nil {
+				err = e
+			}
+		}
+	case syntax.TupleIdxExpr:
+		err = r.resolveExpr(expr.Tuple)
 	default:
 		panic("Not implemented expression kind to resolve.")
 	}
@@ -209,6 +218,19 @@ func (r *resolver) resolveType(
 
 	r.reportErrorAt(fmt.Sprintf("Undefined type '%s'.", name.Lexeme), name.Location())
 	return &resolvingError{}
+}
+
+func (r *resolver) definePatternVars(pat syntax.Pattern) {
+	switch pat := pat.(type) {
+	case syntax.IDPattern:
+		r.defineVar(pat.Name.Lexeme)
+	case syntax.TuplePattern:
+		for _, pat := range pat.Pats {
+			r.definePatternVars(pat)
+		}
+	default:
+		panic("Not implemented pattern kind to define variable(s) from.")
+	}
 }
 
 func (r *resolver) resolveTypeExpr(
@@ -244,6 +266,13 @@ func (r *resolver) resolveTypeExpr(
 		}
 	case syntax.GroupingTypeExpr:
 		err = r.resolveTypeExpr(typeExpr.Inner)
+	case syntax.TupleTypeExpr:
+		for _, typeExpr := range typeExpr.Types {
+			e := r.resolveTypeExpr(typeExpr)
+			if err == nil {
+				err = e
+			}
+		}
 	default:
 		panic("Not implemented type expression kind to resolve.")
 	}
@@ -260,9 +289,9 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 		defer r.endScope()
 
 		err = r.resolveAll(stmt.Stmts)
-	case syntax.VarStmt:
+	case syntax.LetStmt:
 		if stmt.Initializer == nil {
-			r.defineVar(stmt.Name.Lexeme)
+			r.definePatternVars(stmt.Pat)
 
 			if stmt.Type != nil {
 				err = r.resolveTypeExpr(stmt.Type)
@@ -274,11 +303,11 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 		// so it is declared before resolving its body:
 		switch expr := stmt.Initializer.(type) {
 		case syntax.FuncExpr:
-			r.defineVar(stmt.Name.Lexeme)
+			r.definePatternVars(stmt.Pat)
 			err = r.resolveExpr(expr)
 		default:
 			err = r.resolveExpr(expr)
-			r.defineVar(stmt.Name.Lexeme)
+			r.definePatternVars(stmt.Pat)
 		}
 
 		if stmt.Type != nil {
@@ -288,9 +317,21 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 			}
 		}
 	case syntax.AssignStmt:
-		err = r.resolveExpr(stmt.Value)
-		e := r.resolveVar(int(stmt.ID()), stmt.Name)
+		err = r.resolveExpr(stmt.RValue)
 
+		switch expr := stmt.LValue.(type) {
+		case syntax.VarExpr:
+		case syntax.TupleExpr:
+
+		// TODO: Add case for field access expressions
+		case syntax.TupleIdxExpr:
+		default:
+			r.reportErrorAt("Invalid assignment target.", expr.Location())
+			err = &resolvingError{}
+			return
+		}
+
+		e := r.resolveExpr(stmt.LValue)
 		if err == nil {
 			err = e
 		}

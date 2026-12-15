@@ -30,10 +30,10 @@ type PrintStmt struct {
 	Expr Expr
 }
 
-type VarStmt struct {
+type LetStmt struct {
 	stmt
 
-	Name        Token
+	Pat         Pattern
 	Type        TypeExpr
 	Initializer Expr
 }
@@ -41,8 +41,8 @@ type VarStmt struct {
 type AssignStmt struct {
 	stmt
 
-	Name  Token
-	Value Expr
+	LValue Expr
+	RValue Expr
 }
 
 type BlockStmt struct {
@@ -137,27 +137,27 @@ func NewPrintStmt(expr Expr, loc Location) PrintStmt {
 	}
 }
 
-func NewVarStmt(
-	name Token,
+func NewLetStmt(
+	pat Pattern,
 	valueType TypeExpr,
 	initializer Expr,
 	loc Location,
-) VarStmt {
-	return VarStmt{
+) LetStmt {
+	return LetStmt{
 		stmt: newStmt(loc),
 
-		Name:        name,
+		Pat:         pat,
 		Type:        valueType,
 		Initializer: initializer,
 	}
 }
 
-func NewAssignStmt(name Token, value Expr) AssignStmt {
+func NewAssignStmt(lvalue Expr, rvalue Expr) AssignStmt {
 	return AssignStmt{
-		stmt: newStmt(name.Location()),
+		stmt: newStmt(lvalue.Location()),
 
-		Name:  name,
-		Value: value,
+		LValue: lvalue,
+		RValue: rvalue,
 	}
 }
 

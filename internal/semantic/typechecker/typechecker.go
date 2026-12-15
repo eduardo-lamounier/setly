@@ -5,6 +5,7 @@ package typechecker
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/eduardo-lamounier/setly/internal/diagnostics"
 	"github.com/eduardo-lamounier/setly/internal/syntax"
@@ -35,6 +36,19 @@ func (c *checker) reportWarningAt(message string, loc syntax.Location) {
 	c.Diagnostics = append(
 		c.Diagnostics,
 		diagnostics.New(diagnostics.Warning, message, loc, c.Source),
+	)
+}
+
+func (c *checker) reportNoField(
+	typ types.Type,
+	field syntax.Token,
+) {
+	c.reportErrorAt(
+		fmt.Sprintf(
+			"Type %s has no field '%s'.",
+			typ, field.Lexeme,
+		),
+		field.Location(),
 	)
 }
 
@@ -101,6 +115,13 @@ func (c *checker) elaborateType(typeExpr syntax.TypeExpr) (typ types.Type) {
 		typ = types.NewFunc(params, ret)
 	case syntax.GroupingTypeExpr:
 		typ = c.elaborateType(typeExpr.Inner)
+	case syntax.TupleTypeExpr:
+		tupleTypes := make([]types.Type, len(typeExpr.Types))
+		for i, t := range typeExpr.Types {
+			tupleTypes[i] = c.elaborateType(t)
+		}
+
+		typ = types.NewTuple(tupleTypes...)
 	default:
 		panic("Not implemented type expression kind to elaborate.")
 	}
@@ -203,9 +224,6 @@ func (c *checker) inferBinaryExpr(
 	return
 }
 
-func teste(x int, y string) {
-}
-
 func (c *checker) inferCallExpr(
 	expr syntax.CallExpr, valueIsUsed bool,
 ) (typ types.Type, err *typeError) {
@@ -303,6 +321,84 @@ func (c *checker) inferFuncExpr(
 	return
 }
 
+func (c *checker) validateTupleIndexing(
+	tuple types.Tuple, idx syntax.Token,
+) (err *typeError) {
+	// No leading zeros:
+	if len(idx.Lexeme) > 1 && strings.HasPrefix(idx.Lexeme, "0") {
+		c.reportNoField(tuple, idx)
+		err = &typeError{}
+		return
+	}
+
+	// No decimal part:
+	if strings.Contains(idx.Lexeme, ".") {
+		c.reportNoField(tuple, idx)
+		err = &typeError{}
+		return
+	}
+
+	idxValue := int(idx.LiteralValue.(float64))
+
+	// Valid index:
+	if idxValue >= len(tuple.Types) {
+		c.reportNoField(tuple, idx)
+		err = &typeError{}
+		return
+	}
+
+	return
+}
+
+func (c *checker) inferTupleExpr(
+	expr syntax.TupleExpr,
+) (typ types.Type, err *typeError) {
+	tupleTypes := make([]types.Type, len(expr.Exprs))
+	for i, tupleExpr := range expr.Exprs {
+		var tupleType types.Type
+		tupleType, err = c.inferExpr(tupleExpr, true)
+		if err != nil {
+			return
+		}
+
+		tupleTypes[i] = tupleType
+	}
+
+	typ = types.NewTuple(tupleTypes...)
+	return
+}
+
+func (c *checker) inferTupleIdxExpr(
+	expr syntax.TupleIdxExpr,
+) (typ types.Type, err *typeError) {
+	var tuple types.Type
+	tuple, err = c.inferExpr(expr.Tuple, true)
+	if err != nil {
+		return
+	}
+
+	if t, ok := tuple.(types.Named); ok {
+		tuple = t.BaseType()
+	}
+
+	switch tuple := tuple.(type) {
+	case types.Tuple:
+		err = c.validateTupleIndexing(tuple, expr.Idx)
+		if err != nil {
+			return
+		}
+
+		idx := int(expr.Idx.LiteralValue.(float64))
+		typ = tuple.Types[idx]
+	default:
+		c.reportNoField(tuple, expr.Idx)
+		err = &typeError{}
+		return
+	}
+
+	return
+}
+
 func (c *checker) inferExpr(
 	expr syntax.Expr, valueIsUsed bool,
 ) (typ types.Type, err *typeError) {
@@ -330,6 +426,9 @@ func (c *checker) inferExpr(
 
 		var got types.Type
 		got, err = c.inferExpr(expr.Value, true)
+		if err != nil {
+			return
+		}
 
 		if !types.Overlaps(typ, got) {
 			// TODO: If the specified type accepts the gotten type, there is no
@@ -365,6 +464,10 @@ func (c *checker) inferExpr(
 		}
 
 		typ = types.Bool{}
+	case syntax.TupleExpr:
+		typ, err = c.inferTupleExpr(expr)
+	case syntax.TupleIdxExpr:
+		typ, err = c.inferTupleIdxExpr(expr)
 	default:
 		panic("Not implemented expression kind to type check.")
 	}
@@ -389,14 +492,14 @@ func (c *checker) checkBlock(
 	return
 }
 
-func (c *checker) checkVarStmt(stmt syntax.VarStmt) (err *typeError) {
+func (c *checker) checkLetStmt(stmt syntax.LetStmt) (err *typeError) {
 	var typ types.Type
 	if stmt.Type != nil {
 		typ = c.elaborateType(stmt.Type)
 	}
 
 	define := func() {
-		c.Context.defineVar(stmt.Name.Lexeme, typ)
+		c.Context.definePatternVars(stmt.Pat, typ)
 	}
 
 	// Just like in the resolver, a function must be able to refer to itself,
@@ -413,20 +516,17 @@ func (c *checker) checkVarStmt(stmt syntax.VarStmt) (err *typeError) {
 			// There is no way to infer type with no initializer, so a type should've
 			// been specified.
 			c.reportErrorAt(
-				fmt.Sprintf(
-					"Expected type in definition of '%s' with no initializer.",
-					stmt.Name.Lexeme,
-				),
-				stmt.Name.Location(),
+				"Expected type in definition with no initializer.",
+				stmt.Pat.Location(),
 			)
 		} else if !typ.Accepts(types.Nil{}) {
 			c.reportErrorAt(
 				fmt.Sprintf(
-					"'%s' (of type %s) cannot be left uninitialized because it can't "+
-						"be nil.",
-					stmt.Name.Lexeme, typ,
+					"Variable declaration need initializer because type %s cannot"+
+						" be nil.",
+					typ,
 				),
-				stmt.Name.Location(),
+				stmt.Pat.Location(),
 			)
 		}
 		return
@@ -446,8 +546,9 @@ func (c *checker) checkVarStmt(stmt syntax.VarStmt) (err *typeError) {
 	if !typ.Accepts(got) {
 		c.reportErrorAt(
 			fmt.Sprintf(
-				"Cannot initialize '%s' (of type %s) with value of type %s.",
-				stmt.Name.Lexeme, typ, got,
+				"Cannot use initializer of type %s where %s is expected"+
+					" in variable declaration.",
+				typ, got,
 			),
 			stmt.Initializer.Location(),
 		)
@@ -459,20 +560,78 @@ func (c *checker) checkVarStmt(stmt syntax.VarStmt) (err *typeError) {
 }
 
 func (c *checker) checkAssignStmt(stmt syntax.AssignStmt) (err *typeError) {
-	typ := c.Context.accessVarAt(stmt.Name.Lexeme, c.Vars[int(stmt.ID())])
+	var typ types.Type
 
 	var got types.Type
-	got, err = c.inferExpr(stmt.Value, true)
+	got, err = c.inferExpr(stmt.RValue, true)
+	if err != nil {
+		return
+	}
 
-	if !typ.Accepts(got) {
+	reportMismatch := func(
+		got types.Type,
+		typ types.Type,
+		loc syntax.Location,
+	) {
 		c.reportErrorAt(
 			fmt.Sprintf(
-				"Cannot assign value of type %s to '%s' (of type %s).",
-				got, stmt.Name.Lexeme, typ,
+				"Cannot use value of type %s as %s in assignment.",
+				got, typ,
 			),
-			stmt.Value.Location(),
+			loc,
 		)
 		err = &typeError{}
+	}
+
+	switch expr := stmt.LValue.(type) {
+	case syntax.VarExpr:
+		typ = c.Context.accessVarAt(expr.Name.Lexeme, c.Vars[int(stmt.ID())])
+	case syntax.TupleExpr:
+		typ, err = c.inferTupleExpr(expr)
+		if err != nil {
+			return
+		}
+
+		if !typ.Accepts(got) {
+			reportMismatch(got, typ, stmt.RValue.Location())
+			return
+		}
+
+		typ := typ.(types.Tuple)
+		got := got.(types.Tuple)
+		for i := range expr.Exprs {
+			if !typ.Types[i].Accepts(got.Types[i]) {
+				reportMismatch(got.Types[i], typ.Types[i], expr.Exprs[i].Location())
+			}
+		}
+
+		return
+	case syntax.TupleIdxExpr:
+		typ, err = c.inferExpr(expr.Tuple, true)
+		if err != nil {
+			return
+		}
+
+		switch t := typ.(type) {
+		case types.Tuple:
+			err = c.validateTupleIndexing(t, expr.Idx)
+			if err != nil {
+				return
+			}
+
+			idx := int(expr.Idx.LiteralValue.(float64))
+			typ = t.Types[idx]
+		default:
+			c.reportNoField(typ, expr.Idx)
+			err = &typeError{}
+			return
+		}
+	default:
+		panic("Assignment not implemented for expression kind.")
+	}
+
+	if !typ.Accepts(got) {
+		reportMismatch(got, typ, stmt.RValue.Location())
 		return
 	}
 
@@ -545,8 +704,8 @@ func (c *checker) checkForNumStmt(
 func (c *checker) checkStmt(stmt syntax.Stmt, ret types.Type) (err *typeError) {
 	if _, ok := c.BadStmts[stmt.ID()]; ok {
 		switch stmt := stmt.(type) {
-		case syntax.VarStmt:
-			c.Context.defineVar(stmt.Name.Lexeme, types.Invalid{})
+		case syntax.LetStmt:
+			c.Context.definePatternVars(stmt.Pat, types.Invalid{})
 		}
 
 		return
@@ -557,8 +716,8 @@ func (c *checker) checkStmt(stmt syntax.Stmt, ret types.Type) (err *typeError) {
 		_, err = c.inferExpr(stmt.Expr, false)
 	case syntax.PrintStmt:
 		_, err = c.inferExpr(stmt.Expr, true)
-	case syntax.VarStmt:
-		err = c.checkVarStmt(stmt)
+	case syntax.LetStmt:
+		err = c.checkLetStmt(stmt)
 	case syntax.AssignStmt:
 		err = c.checkAssignStmt(stmt)
 	case syntax.BlockStmt:

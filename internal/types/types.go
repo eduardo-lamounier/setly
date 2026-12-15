@@ -37,6 +37,10 @@ type Union struct {
 	Types []Type
 }
 
+type Tuple struct {
+	Types []Type
+}
+
 type Named struct {
 	Name       string
 	Underlying Type
@@ -49,6 +53,7 @@ func (t Bool) aType()    {}
 func (t Nil) aType()     {}
 func (t Func) aType()    {}
 func (t Union) aType()   {}
+func (t Tuple) aType()   {}
 func (t Named) aType()   {}
 
 func (t Invalid) Equals(other Type) bool {
@@ -143,6 +148,19 @@ func (t Union) Equals(other Type) bool {
 	}
 }
 
+func (t Tuple) Equals(other Type) bool {
+	switch other := other.(type) {
+	case Tuple:
+		// In a tuple, the order of the types matter.
+		// e.g. (number, string) is not the same as (string, number)
+		return slices.EqualFunc(t.Types, other.Types, func(a Type, b Type) bool {
+			return a.Equals(b)
+		})
+	default:
+		return false
+	}
+}
+
 func (t Named) Equals(other Type) bool {
 	switch other := other.(type) {
 	case Named:
@@ -200,6 +218,10 @@ func (t Func) Accepts(other Type) bool {
 	return t.Equals(other)
 }
 
+func (t Tuple) Accepts(other Type) bool {
+	return t.Equals(other)
+}
+
 func (t Named) Accepts(other Type) bool {
 	return t.Equals(other)
 }
@@ -242,6 +264,19 @@ func (t Union) String() string {
 	return strings.Join(types, " | ")
 }
 
+func (t Tuple) String() string {
+	types := make([]string, len(t.Types))
+	for i, t := range t.Types {
+		types[i] = fmt.Sprint(t)
+	}
+
+	if len(types) == 1 {
+		return fmt.Sprintf("(%s,)", types[0])
+	}
+
+	return fmt.Sprintf("(%s)", strings.Join(types, ","))
+}
+
 func (t Named) String() string {
 	return t.Name
 }
@@ -257,6 +292,12 @@ func NewFunc(params []Type, ret Type) Func {
 
 func NewUnion(types ...Type) Union {
 	return Union{
+		Types: types,
+	}
+}
+
+func NewTuple(types ...Type) Tuple {
+	return Tuple{
 		Types: types,
 	}
 }

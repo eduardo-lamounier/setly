@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/eduardo-lamounier/setly/internal/syntax"
+	"github.com/eduardo-lamounier/setly/internal/types"
 )
 
 type Value interface {
@@ -28,11 +29,17 @@ type Func struct {
 	Closure     *Environment
 }
 
+type Tuple struct {
+	Values []Value
+	Types  []types.Type
+}
+
 func (n Number) value() {}
 func (s String) value() {}
 func (b Bool) value()   {}
 func (n Nil) value()    {}
 func (f Func) value()   {}
+func (t Tuple) value()  {}
 
 func (n Number) String() string {
 	return n.Stringify()
@@ -70,6 +77,10 @@ func (f Func) String() string {
 	)
 }
 
+func (t Tuple) String() string {
+	return t.Stringify()
+}
+
 func (n Number) Stringify() string {
 	return strings.TrimSuffix(fmt.Sprint(float64(n)), ".0")
 }
@@ -98,6 +109,20 @@ func (f Func) Stringify() string {
 	return "<function>"
 }
 
+func (t Tuple) Stringify() string {
+	if len(t.Values) == 1 {
+		return fmt.Sprintf("(%s,)", t.Values[0])
+	}
+
+	values := make([]string, len(t.Values))
+
+	for i, v := range t.Values {
+		values[i] = fmt.Sprint(v)
+	}
+
+	return fmt.Sprintf("(%s)", strings.Join(values, ","))
+}
+
 func ValueFromLiteral(literal any) Value {
 	switch value := literal.(type) {
 	case float64:
@@ -119,6 +144,15 @@ func (f Func) Arity() int {
 	return len(f.Declaration.Parameters)
 }
 
+func (t Tuple) Get(idx int) (value Value, typ types.Type) {
+	return t.Values[idx], t.Types[idx]
+}
+
+func (t *Tuple) Set(idx int, value Value, typ types.Type) {
+	t.Values[idx] = value
+	t.Types[idx] = typ
+}
+
 func typeExprToString(typeExpr syntax.TypeExpr) string {
 	switch typeExpr := typeExpr.(type) {
 	case syntax.UnionTypeExpr:
@@ -136,6 +170,17 @@ func typeExprToString(typeExpr syntax.TypeExpr) string {
 		}
 
 		return fmt.Sprintf("func(%s) %s", strings.Join(params, ", "), typeExprToString(typeExpr.ReturnType))
+	case syntax.TupleTypeExpr:
+		var types []string
+		for _, t := range typeExpr.Types {
+			types = append(types, typeExprToString(t))
+		}
+
+		if len(types) == 1 {
+			return fmt.Sprintf("(%s,)", types[0])
+		}
+
+		return fmt.Sprintf("(%s)", strings.Join(types, ","))
 	default:
 		panic("Not implemented type expression to print.")
 	}

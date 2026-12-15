@@ -1,6 +1,10 @@
 package parser
 
-import "github.com/eduardo-lamounier/setly/internal/syntax"
+import (
+	"fmt"
+
+	"github.com/eduardo-lamounier/setly/internal/syntax"
+)
 
 // NOTE: ***********************************************************************
 // The notation used to define the grammar rules is documented in
@@ -46,12 +50,17 @@ func (p *parser) paramsList() (
 	return
 }
 
-// primaryExpr ::= functionExpr | varExpr | literalExpr | groupingExpr .
+// primaryExpr ::= functionExpr
+// | varExpr
+// | literalExpr
+// | groupingExpr
+// | tupleExpr .
 //
 // functionExpr ::= "func" "(" paramsList ")" [ "->" typeExpr ] blockStmt .
 // varExpr      ::= ID .
 // literalExpr  ::= "nil" | "false" | "true" | STRING | NUMBER .
 // groupingExpr ::= "(" expr ")" .
+// tupleExpr    ::= "(" expr "," [ expr { "," expr } [ "," ] ] ")" .
 func (p *parser) primaryExpr() (expr syntax.Expr, err *parsingError) {
 	if p.match(syntax.TokenFunc) {
 		loc := p.prev().Location()
@@ -110,12 +119,52 @@ func (p *parser) primaryExpr() (expr syntax.Expr, err *parsingError) {
 			return
 		}
 
-		if p.expect(syntax.TokenParenR) == nil {
+		// e.g. (10)
+		if p.match(syntax.TokenParenR) {
+			expr = syntax.NewGroupingExpr(expr, loc)
+			return
+		}
+
+		if p.expect(syntax.TokenComma) == nil {
 			err = &parsingError{}
 			return
 		}
 
-		expr = syntax.NewGroupingExpr(expr, loc)
+		exprs := []syntax.Expr{expr}
+
+		defer func() {
+			expr = syntax.NewTupleExpr(exprs, loc)
+		}()
+
+		// e.g. (10,)
+		if p.match(syntax.TokenParenR) {
+			return
+		}
+
+		for {
+			expr, err = p.expr()
+			if err != nil {
+				return
+			}
+
+			exprs = append(exprs, expr)
+
+			// e.g. (10, 20)
+			if p.match(syntax.TokenParenR) {
+				break
+			}
+
+			if p.expect(syntax.TokenComma) == nil {
+				err = &parsingError{}
+				return
+			}
+
+			// e.g. (10, 20,)
+			if p.match(syntax.TokenParenR) {
+				break
+			}
+		}
+
 		return
 	}
 
@@ -129,7 +178,29 @@ func (p *parser) primaryExpr() (expr syntax.Expr, err *parsingError) {
 	return
 }
 
-// callExpr ::= primary { "(" argumentsList ")" } .
+// TUPLE_IDX ::= "(" NUMBER ")"
+func (p *parser) tupleIdx() (idx syntax.Token, err *parsingError) {
+	tok := p.expect(syntax.TokenNumber)
+
+	if tok == nil {
+		err = &parsingError{}
+		return
+	}
+
+	if p.expect(syntax.TokenParenR) == nil {
+		err = &parsingError{}
+		return
+	}
+
+	idx = *tok
+	return
+}
+
+// callExpr ::= primary
+// {
+// ( "(" argumentsList ")" )
+// | ( "." ( ID | TUPLE_IDX )
+// } .
 //
 // argumentsList ::= [ expr { "," expr } [ "," ] ] .
 func (p *parser) callExpr() (expr syntax.Expr, err *parsingError) {
@@ -138,31 +209,55 @@ func (p *parser) callExpr() (expr syntax.Expr, err *parsingError) {
 		return
 	}
 
-	for p.match(syntax.TokenParenL) {
-		arguments := []syntax.Expr{}
-		if !p.check(syntax.TokenParenR) {
-			for {
-				var e syntax.Expr
-				e, err = p.expr()
+	for {
+		if p.match(syntax.TokenParenL) {
+			arguments := []syntax.Expr{}
+			if !p.check(syntax.TokenParenR) {
+				for {
+					var e syntax.Expr
+					e, err = p.expr()
+					if err != nil {
+						return
+					}
+
+					arguments = append(arguments, e)
+
+					// A comma after the last parameter is optional:
+					if !p.match(syntax.TokenComma) || p.check(syntax.TokenParenR) {
+						break
+					}
+				}
+			}
+
+			if p.expect(syntax.TokenParenR) == nil {
+				err = &parsingError{}
+				return
+			}
+
+			expr = syntax.NewCallExpr(expr, arguments)
+		} else if p.match(syntax.TokenDot) {
+			switch {
+			case p.match(syntax.TokenID):
+				// TODO: Handle fields in records.
+			case p.match(syntax.TokenParenL):
+				var idx syntax.Token
+				idx, err = p.tupleIdx()
 				if err != nil {
 					return
 				}
 
-				arguments = append(arguments, e)
-
-				// A comma after the last parameter is optional:
-				if !p.match(syntax.TokenComma) || p.check(syntax.TokenParenR) {
-					break
-				}
+				expr = syntax.NewTupleIdxExpr(expr, idx)
+			default:
+				p.reportError(
+					fmt.Sprintf("Expected field after '.', got '%s'.", p.peek().Lexeme),
+				)
+				p.advance()
+				err = &parsingError{}
+				return
 			}
+		} else {
+			break
 		}
-
-		if p.expect(syntax.TokenParenR) == nil {
-			err = &parsingError{}
-			return
-		}
-
-		expr = syntax.NewCallExpr(expr, arguments)
 	}
 
 	return
