@@ -485,11 +485,9 @@ func Resolve(
 		Types:    make(map[syntax.TypeExprID]int),
 	}
 
-	r.defineType("any")
-	r.defineType("number")
-	r.defineType("string")
-	r.defineType("bool")
-	r.defineType("nil")
+	for name := range types.NativeTypes {
+		r.defineType(name)
+	}
 
 	for name := range types.NativeFunctions {
 		r.defineVar(name)

@@ -20,11 +20,9 @@ func globalContext() *context {
 	if global == nil {
 		global = newContext(nil)
 
-		global.defineType("any", types.Any{})
-		global.defineType("number", types.Number{})
-		global.defineType("string", types.String{})
-		global.defineType("bool", types.Bool{})
-		global.defineType("nil", types.Nil{})
+		for name, typ := range types.NativeTypes {
+			global.defineType(name, typ)
+		}
 
 		for name, function := range types.NativeFunctions {
 			global.defineVar(name, function)

@@ -48,6 +48,14 @@ type Named struct {
 	Underlying Type
 }
 
+var NativeTypes = map[string]Type{
+	"any":    Any{},
+	"number": Number{},
+	"string": String{},
+	"bool":   Bool{},
+	"nil":    Nil{},
+}
+
 // NOTE: These should also be defined in internal/runtime:
 
 var (
