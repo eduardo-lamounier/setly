@@ -48,7 +48,7 @@ type Named struct {
 	Underlying Type
 }
 
-var NativePrint = NewFunc([]Type{String{}}, nil)
+var NativePrint = NewFunc([]Type{Any{}}, nil)
 
 func (t Invalid) aType() {}
 func (t Any) aType()     {}
