@@ -495,7 +495,7 @@ func Resolve(
 	r.defineType("bool")
 	r.defineType("nil")
 
-	r.defineVar("native_print")
+	r.defineVar("print")
 
 	_ = r.resolveAll(stmts)
 	return r.Vars, r.Types, r.HadError, r.Diagnostics

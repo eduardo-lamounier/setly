@@ -53,7 +53,7 @@ type Tuple struct {
 }
 
 var NativePrint = NativeFunc{
-	new("native_print"),
+	new("print"),
 	1,
 	types.NativePrint.ParamsType,
 	[]string{"s"},

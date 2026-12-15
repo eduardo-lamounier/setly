@@ -22,7 +22,7 @@ func GlobalEnvironment() *Environment {
 		// Types and variables defined here should be also defined in the type
 		// checker's context and in the resolver.
 
-		globalEnvironment.Define("native_print", types.NativePrint, NativePrint)
+		globalEnvironment.Define("print", types.NativePrint, NativePrint)
 	}
 
 	return globalEnvironment

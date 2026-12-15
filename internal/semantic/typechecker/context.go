@@ -31,7 +31,7 @@ func globalContext() *context {
 		global.defineType("bool", types.Bool{})
 		global.defineType("nil", types.Nil{})
 
-		global.defineVar("native_print", types.NativePrint)
+		global.defineVar("print", types.NativePrint)
 	}
 
 	return global
