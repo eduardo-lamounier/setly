@@ -15,7 +15,7 @@ import (
 
 const (
 	appName    = "setly"
-	appVersion = "1.0.0"
+	appVersion = "0.1.0"
 )
 
 func main() {
