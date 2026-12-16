@@ -1,6 +1,8 @@
 # Setly
 The interpreter, documentation and toolchain for the Setly programming language.
 
+The current intepreter execute files or prompts via its native REPL mode.
+
 ## Documentation
 
 Take a look at [The Setly Book](https://eduardo-lamounier.github.io/setly/) for an introduction to the language.
