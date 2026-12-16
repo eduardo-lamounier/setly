@@ -75,6 +75,7 @@ func (c *context) defineVar(name string, typ types.Type) {
 
 func (c *context) definePatternVars(pat syntax.Pattern, typ types.Type) {
 	switch pat := pat.(type) {
+	case syntax.WildPattern:
 	case syntax.IDPattern:
 		c.defineVar(pat.Name.Lexeme, typ)
 	case syntax.TuplePattern:
