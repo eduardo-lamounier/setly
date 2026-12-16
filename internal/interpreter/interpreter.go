@@ -407,14 +407,13 @@ func (i *interpreter) execute(
 
 	switch stmt := stmt.(type) {
 	case syntax.ExprStmt:
-		value, _, err := i.evaluate(stmt.Expr)
+		value, typ, err := i.evaluate(stmt.Expr)
 		if err != nil {
 			return err, nil
 		}
 
-		if i.Opts.ShowExprStmtsResults {
-			// TODO: Decide whether to show or not the type of the evaluated value.
-			fmt.Println(value)
+		if i.Opts.ShowExprStmtsResults && value != nil {
+			fmt.Printf("- %s : (%s)\n", value, typ)
 		}
 	case syntax.LetStmt:
 		var value runtime.Value = runtime.Nil{}
