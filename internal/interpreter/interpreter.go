@@ -107,7 +107,7 @@ func (i *interpreter) executeBlock(
 }
 
 func (i *interpreter) callFunc(
-	function runtime.Func, arguments []runtime.Value,
+	line int, function runtime.Func, arguments []runtime.Value,
 ) (runtime.Value, types.Type, *runtime.Error) {
 	environment := runtime.NewEnvironment(function.Closure)
 
@@ -122,16 +122,22 @@ func (i *interpreter) callFunc(
 		return nil, nil, err
 	}
 
-	var v runtime.Value
-	var t types.Type
 	switch ret := ret.(type) {
 	case returnCompletion:
-		v, t = ret.Value, ret.Type
+		return ret.Value, ret.Type, nil
 	default:
-		v, t = runtime.Nil{}, types.Nil{}
-	}
+		if function.Declaration.ReturnType == nil {
+			return runtime.Nil{}, types.Nil{}, nil
+		}
 
-	return v, t, nil
+		return nil, nil, &runtime.Error{
+			Line: line,
+			Message: fmt.Sprintf(
+				"Function exited without returning (expected a %s).",
+				i.ElaboratedTypes[function.Declaration.ReturnType.ID()],
+			),
+		}
+	}
 }
 
 func (i *interpreter) call(
@@ -139,7 +145,7 @@ func (i *interpreter) call(
 ) (runtime.Value, types.Type, *runtime.Error) {
 	switch callable := callable.(type) {
 	case runtime.Func:
-		return i.callFunc(callable, arguments)
+		return i.callFunc(line, callable, arguments)
 	case runtime.NativeFunc:
 		return callable.Call(line, arguments)
 	default:
