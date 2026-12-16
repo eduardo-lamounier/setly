@@ -19,6 +19,9 @@ func (p *parser) pattern() (pat syntax.Pattern, err *parsingError) {
 	loc := p.peek().Location()
 
 	switch {
+	case p.match(syntax.TokenUnderscore):
+		underscore := p.prev()
+		pat = syntax.NewWildPattern(underscore.Location())
 	case p.match(syntax.TokenID):
 		name := p.prev()
 		pat = syntax.NewIDPattern(name)
