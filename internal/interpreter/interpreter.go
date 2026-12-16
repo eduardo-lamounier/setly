@@ -355,6 +355,7 @@ func (i *interpreter) definePatternVars(
 	pat syntax.Pattern, typ types.Type, value runtime.Value,
 ) {
 	switch pat := pat.(type) {
+	case syntax.WildPattern:
 	case syntax.IDPattern:
 		i.Environment.Define(pat.Name.Lexeme, typ, value)
 	case syntax.TuplePattern:
