@@ -9,7 +9,7 @@ Take a look at [The Setly Book](https://eduardo-lamounier.github.io/setly/) for 
 
 ## Collaboration
 
-Any type of improvement on the language itself, the interpreter, documentation etc is very well appreciated.
+Any type of improvement on the language itself, the interpreter, documentation, tests etc is very well appreciated.
 
 Do make sure, however, to contact via email (eduardolamounierm@gmail.com) for any feature that has to do with the language's design.
 
