@@ -23,6 +23,13 @@ func newScope() scope {
 	}
 }
 
+var (
+	global = newScope()
+	scopes = stack.New(global)
+	vars   = make(map[int]int)
+	typs   = make(map[syntax.TypeExprID]int)
+)
+
 type resolver struct {
 	Source string
 	Scopes stack.Stack[scope]
@@ -476,13 +483,12 @@ func Resolve(
 	bool,
 	[]diagnostics.Diagnostic,
 ) {
-	global := newScope()
 	r := resolver{
 		Source:   source,
-		Scopes:   stack.New(global),
+		Scopes:   scopes,
 		BadStmts: badStmts,
-		Vars:     make(map[int]int),
-		Types:    make(map[syntax.TypeExprID]int),
+		Vars:     vars,
+		Types:    typs,
 	}
 
 	for name := range types.NativeTypes {
