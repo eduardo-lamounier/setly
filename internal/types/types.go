@@ -22,6 +22,10 @@ type Invalid struct{}
 
 type Any struct{}
 
+type Never struct{}
+
+type Unknown struct{}
+
 type Number struct{}
 
 type String struct{}
@@ -49,11 +53,13 @@ type Named struct {
 }
 
 var NativeTypes = map[string]Type{
-	"any":    Any{},
-	"number": Number{},
-	"string": String{},
-	"bool":   Bool{},
-	"nil":    Nil{},
+	"any":     Any{},
+	"never":   Never{},
+	"unknown": Unknown{},
+	"number":  Number{},
+	"string":  String{},
+	"bool":    Bool{},
+	"nil":     Nil{},
 }
 
 // NOTE: These should also be defined in internal/runtime:
@@ -74,6 +80,8 @@ var NativeFunctions = map[string]Func{
 
 func (t Invalid) aType() {}
 func (t Any) aType()     {}
+func (t Never) aType()   {}
+func (t Unknown) aType() {}
 func (t Number) aType()  {}
 func (t String) aType()  {}
 func (t Bool) aType()    {}
@@ -89,6 +97,16 @@ func (t Invalid) Equals(other Type) bool {
 
 func (t Any) Equals(other Type) bool {
 	_, ok := other.(Any)
+	return ok
+}
+
+func (t Never) Equals(other Type) bool {
+	_, ok := other.(Never)
+	return ok
+}
+
+func (t Unknown) Equals(other Type) bool {
+	_, ok := other.(Unknown)
 	return ok
 }
 
@@ -215,6 +233,14 @@ func (t Any) Accepts(other Type) bool {
 	return true
 }
 
+func (t Never) Accepts(other Type) bool {
+	return false
+}
+
+func (t Unknown) Accepts(other Type) bool {
+	return true
+}
+
 func (t Number) Accepts(other Type) bool {
 	return t.Equals(other)
 }
@@ -268,6 +294,14 @@ func (t Invalid) String() string {
 
 func (t Any) String() string {
 	return "any"
+}
+
+func (t Never) String() string {
+	return "never"
+}
+
+func (t Unknown) String() string {
+	return "unknown"
 }
 
 func (t Number) String() string {
@@ -369,8 +403,10 @@ func Overlaps(a Type, b Type) bool {
 	}
 
 	switch a := a.(type) {
-	case Any:
+	case Any, Unknown:
 		return true
+	case Never:
+		return false
 	case Union:
 		return unionOverlapsWith(a, b)
 	case Named:
@@ -379,12 +415,8 @@ func Overlaps(a Type, b Type) bool {
 		return true
 	default:
 		switch b := b.(type) {
-		case Any:
-			return true
-		case Union:
-			return unionOverlapsWith(b, a)
-		case Named:
-			return Overlaps(b.Underlying, a)
+		case Any, Unknown, Never, Union, Named:
+			return Overlaps(b, a)
 		default:
 			return a.Equals(b)
 		}
