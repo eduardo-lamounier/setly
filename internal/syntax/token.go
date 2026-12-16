@@ -20,6 +20,7 @@ const (
 	TokenBraceR
 	TokenArrowR
 
+	TokenUnderscore
 	TokenComma
 	TokenDot
 	TokenColon
@@ -113,6 +114,7 @@ var lexemeForTokenKind = map[TokenKind]string{
 	TokenBraceL:   "{",
 	TokenBraceR:   "}",
 
+	TokenUnderscore: "_",
 	TokenComma:      ",",
 	TokenDot:        ".",
 	TokenColon:      ":",
@@ -172,6 +174,7 @@ var tokenKindsToString = map[TokenKind]string{
 	TokenBraceL:   "LEFT_BRACE",
 	TokenBraceR:   "RIGHT_BRACE",
 
+	TokenUnderscore: "_",
 	TokenComma:      "COMMA",
 	TokenDot:        "DOT",
 	TokenColon:      "COLON",
