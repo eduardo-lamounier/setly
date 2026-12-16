@@ -299,6 +299,8 @@ func (l *lexer) scanToken() {
 			s := l.Source[l.Start:l.Pos]
 			if tk, isKeyword := syntax.KeywordForLexeme[s]; isKeyword {
 				l.emitToken(tk)
+			} else if s == "_" {
+				l.emitToken(syntax.TokenUnderscore)
 			} else {
 				l.emitLiteralToken(syntax.TokenID, s)
 			}
