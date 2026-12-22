@@ -52,10 +52,10 @@
         <p>The code prints "6", since 2 is passed to the anonymous function as <code>x</code>.</p>
       </div>   
       <pre><code><span class="keyword">func</span> apply(
-  f: <span class="keyword">func</span>(x: <span class="type">number</span>) -&gt; <span class="type">number</span>,
-  x': <span class="type">number</span>,
+  f: <span class="keyword">func</span>(<span class="type">number</span>) -&gt; <span class="type">number</span>,
+  x: <span class="type">number</span>,
 ) -&gt; <span class="type">number</span> {
-  <span class="keyword">return</span> f(x')
+  <span class="keyword">return</span> f(x)
 }
 
 <span class="keyword">let</span> res = apply(
