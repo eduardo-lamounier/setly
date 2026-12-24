@@ -2,6 +2,11 @@ package parser
 
 import "github.com/eduardo-lamounier/setly/internal/syntax"
 
+// NOTE: ***********************************************************************
+// The notation used to define the grammar rules is documented in
+// 'parser.go' in this package.
+// *****************************************************************************
+
 // functionTypeExpr ::= "func" "(" paramsTypeList ")" [ "->" typeExpr ] .
 //
 // paramsTypeList ::= [ typeExpr { "," typeExpr } [ "," ] ] .
