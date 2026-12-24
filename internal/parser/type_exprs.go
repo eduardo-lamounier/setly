@@ -63,12 +63,14 @@ func (p *parser) literalTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError)
 // primaryTypeExpr ::= literalTypeExpr
 // | namedTypeExpr
 // | groupingTypeExpr
-// | tupleTypeExpr .
+// | tupleTypeExpr
+// | listTypeExpr .
 //
 // namedTypeExpr ::= IDENT | NIL .
 // groupingTypeExpr ::= "(" typeExpr ")" .
 // tupleTypeExpr ::=
 // "(" typeExpr "," [ typeExpr { "," typeExpr } [ "," ] ] ")" .
+// listTypeExpr ::= "[ expr "]
 func (p *parser) primaryTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError) {
 	switch {
 	case p.match(syntax.TokenIdent, syntax.TokenNil):
@@ -126,7 +128,17 @@ func (p *parser) primaryTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError)
 				break
 			}
 		}
+	case p.match(syntax.TokenBracketL):
+		loc := p.prev().Location()
 
+		typeExpr, err = p.typeExpr()
+
+		if p.expect(syntax.TokenBracketR) == nil {
+			err = &parsingError{}
+			return
+		}
+
+		typeExpr = syntax.NewListTypeExpr(typeExpr, loc)
 	default:
 		return p.literalTypeExpr()
 	}
