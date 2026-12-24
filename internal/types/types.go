@@ -289,7 +289,7 @@ func (t Named) Accepts(other Type) bool {
 }
 
 func (t Invalid) String() string {
-	return "[type error]"
+	return "|type error|"
 }
 
 func (t Any) String() string {
