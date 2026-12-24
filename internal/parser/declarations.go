@@ -37,11 +37,12 @@ func (p *parser) varDeclaration() (stmt syntax.Stmt, err *parsingError) {
 	return
 }
 
-// functionDecl ::= "func" ID "(" paramsList ")" [ "->" typeExpr ] blockStmt .
+// functionDecl ::=
+// "func" IDENT "(" paramsList ")" [ "->" typeExpr ] blockStmt .
 func (p *parser) functionDeclaration() (stmt syntax.Stmt, err *parsingError) {
 	loc := p.prev().Location()
 
-	if !p.expectWithMsg(syntax.TokenID, "Expected function name.") {
+	if !p.expectWithMsg(syntax.TokenIdent, "Expected function name.") {
 		err = &parsingError{}
 		return
 	}
@@ -99,11 +100,11 @@ func (p *parser) functionDeclaration() (stmt syntax.Stmt, err *parsingError) {
 	return
 }
 
-// typeDecl ::= "type" ID "=" typeExpr .
+// typeDecl ::= "type" IDENT "=" typeExpr .
 func (p *parser) typeDeclaration() (stmt syntax.Stmt, err *parsingError) {
 	loc := p.prev().Location()
 
-	if !p.expectWithMsg(syntax.TokenID, "Expected the type's name.") {
+	if !p.expectWithMsg(syntax.TokenIdent, "Expected the type's name.") {
 		err = &parsingError{}
 		return
 	}

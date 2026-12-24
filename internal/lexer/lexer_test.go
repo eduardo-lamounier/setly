@@ -84,7 +84,7 @@ func TestScan(t *testing.T) {
 			source: "let x = true and false",
 			want: []wantToken{
 				token(syntax.TokenLet, "let", nil),
-				token(syntax.TokenID, "x", "x"),
+				token(syntax.TokenIdent, "x", "x"),
 				token(syntax.TokenEqual, "=", nil),
 				token(syntax.TokenTrue, "true", nil),
 				token(syntax.TokenAnd, "and", nil),
@@ -108,9 +108,9 @@ func TestScan(t *testing.T) {
 			name:   "line comment and whitespace",
 			source: "a  @ ignored\nb",
 			want: []wantToken{
-				token(syntax.TokenID, "a", "a"),
+				token(syntax.TokenIdent, "a", "a"),
 				token(syntax.TokenSemicolon, ";", nil),
-				token(syntax.TokenID, "b", "b"),
+				token(syntax.TokenIdent, "b", "b"),
 				token(syntax.TokenSemicolon, ";", nil),
 				token(syntax.TokenEOF, "", nil),
 			},
@@ -119,8 +119,8 @@ func TestScan(t *testing.T) {
 			name:   "block comment",
 			source: "a @@ hidden @@ b",
 			want: []wantToken{
-				token(syntax.TokenID, "a", "a"),
-				token(syntax.TokenID, "b", "b"),
+				token(syntax.TokenIdent, "a", "a"),
+				token(syntax.TokenIdent, "b", "b"),
 				token(syntax.TokenSemicolon, ";", nil),
 				token(syntax.TokenEOF, "", nil),
 			},

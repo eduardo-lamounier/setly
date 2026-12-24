@@ -302,7 +302,7 @@ func (l *lexer) scanToken() {
 			} else if s == "_" {
 				l.emitToken(syntax.TokenUnderscore)
 			} else {
-				l.emitLiteralToken(syntax.TokenID, s)
+				l.emitLiteralToken(syntax.TokenIdent, s)
 			}
 
 			break
@@ -324,7 +324,7 @@ func (l *lexer) insertSemicolons() {
 			syntax.TokenFalse,
 			syntax.TokenTrue,
 			syntax.TokenNil,
-			syntax.TokenID,
+			syntax.TokenIdent,
 			syntax.TokenReturn,
 			syntax.TokenBreak,
 			syntax.TokenContinue:

@@ -129,11 +129,11 @@ func (p *parser) whileStmt() (stmt syntax.Stmt, err *parsingError) {
 	return
 }
 
-// forNumStmt ::= "for" ID "=" expr "," expr [ "," expr ] blockStmt .
+// forNumStmt ::= "for" IDENT "=" expr "," expr [ "," expr ] blockStmt .
 func (p *parser) forStmt() (stmt syntax.Stmt, err *parsingError) {
 	loc := p.prev().Location()
 
-	if !p.expectWithMsg(syntax.TokenID, "Expected variable name.") {
+	if !p.expectWithMsg(syntax.TokenIdent, "Expected variable name.") {
 		err = &parsingError{}
 		return
 	}

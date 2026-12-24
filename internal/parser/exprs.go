@@ -13,7 +13,7 @@ import (
 
 // paramsList ::= [ parameter { "," parameter } [ "," ] ] .
 //
-// parameter ::= ID ":" typeExpr .
+// parameter ::= IDENT ":" typeExpr .
 func (p *parser) paramsList() (
 	parameters []syntax.Parameter,
 	err *parsingError,
@@ -21,7 +21,7 @@ func (p *parser) paramsList() (
 	if !p.check(syntax.TokenParenR) {
 		for {
 			var parameter syntax.Parameter
-			if !p.expectWithMsg(syntax.TokenID, "Expected parameter name.") {
+			if !p.expectWithMsg(syntax.TokenIdent, "Expected parameter name.") {
 				err = &parsingError{}
 				return
 			}
@@ -57,7 +57,7 @@ func (p *parser) paramsList() (
 // | tupleExpr .
 //
 // functionExpr ::= "func" "(" paramsList ")" [ "->" typeExpr ] blockStmt .
-// varExpr      ::= ID .
+// varExpr      ::= IDENT .
 // literalExpr  ::= "nil" | "false" | "true" | STRING | NUMBER .
 // groupingExpr ::= "(" expr ")" .
 // tupleExpr    ::= "(" expr "," [ expr { "," expr } [ "," ] ] ")" .
@@ -168,7 +168,7 @@ func (p *parser) primaryExpr() (expr syntax.Expr, err *parsingError) {
 		return
 	}
 
-	if p.match(syntax.TokenID) {
+	if p.match(syntax.TokenIdent) {
 		expr = syntax.NewVarExpr(p.prev())
 		return
 	}
@@ -199,7 +199,7 @@ func (p *parser) tupleIdx() (idx syntax.Token, err *parsingError) {
 // callExpr ::= primary
 // {
 // ( "(" argumentsList ")" )
-// | ( "." ( ID | TUPLE_IDX )
+// | ( "." ( IDENT | TUPLE_IDX )
 // } .
 //
 // argumentsList ::= [ expr { "," expr } [ "," ] ] .
@@ -237,7 +237,7 @@ func (p *parser) callExpr() (expr syntax.Expr, err *parsingError) {
 			expr = syntax.NewCallExpr(expr, arguments)
 		} else if p.match(syntax.TokenDot) {
 			switch {
-			case p.match(syntax.TokenID):
+			case p.match(syntax.TokenIdent):
 				// TODO: Handle fields in records.
 			case p.match(syntax.TokenParenL):
 				var idx syntax.Token

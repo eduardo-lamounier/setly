@@ -13,8 +13,8 @@ import (
 
 // pattern ::= idPattern | tuplePattern .
 //
-// idPattern    ::= ID .
-// tuplePattern ::= "(" ID "," [ ID { "," ID } [ "," ] ] ")"
+// idPattern    ::= IDENT .
+// tuplePattern ::= "(" IDENT "," [ IDENT { "," IDENT } [ "," ] ] ")"
 func (p *parser) pattern() (pat syntax.Pattern, err *parsingError) {
 	loc := p.peek().Location()
 
@@ -22,7 +22,7 @@ func (p *parser) pattern() (pat syntax.Pattern, err *parsingError) {
 	case p.match(syntax.TokenUnderscore):
 		underscore := p.prev()
 		pat = syntax.NewWildPattern(underscore.Location())
-	case p.match(syntax.TokenID):
+	case p.match(syntax.TokenIdent):
 		name := p.prev()
 		pat = syntax.NewIDPattern(name)
 	case p.match(syntax.TokenParenL):

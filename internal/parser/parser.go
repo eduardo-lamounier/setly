@@ -112,7 +112,7 @@ func (p *parser) expect(expected syntax.TokenKind) *syntax.Token {
 
 	var expectedText string
 	switch expected {
-	case syntax.TokenID:
+	case syntax.TokenIdent:
 		expectedText = "an indentifier"
 	case syntax.TokenString:
 		expectedText = "a string"

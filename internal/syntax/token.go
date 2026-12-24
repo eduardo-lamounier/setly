@@ -44,7 +44,7 @@ const (
 	TokenGreaterEqual
 	TokenLessEqual
 
-	TokenID
+	TokenIdent
 	TokenString
 	TokenNumber
 
@@ -199,7 +199,7 @@ var tokenKindsToString = map[TokenKind]string{
 	TokenLessEqual:    "LESS_EQUAL",
 	TokenArrowR:       "ARROW_RIGHT",
 
-	TokenID:     "ID",
+	TokenIdent:  "IDENT",
 	TokenString: "STRING",
 	TokenNumber: "NUMBER",
 
@@ -245,7 +245,7 @@ func NewLiteralToken(
 }
 
 func (tk TokenKind) GetLexeme() string {
-	if tk == TokenID || tk == TokenString || tk == TokenNumber {
+	if tk == TokenIdent || tk == TokenString || tk == TokenNumber {
 		panic("Tried getting the lexeme of a literal token kind.")
 	}
 
@@ -255,7 +255,7 @@ func (tk TokenKind) GetLexeme() string {
 func (t Token) String() string {
 	kind := tokenKindsToString[t.Kind]
 	switch t.Kind {
-	case TokenID, TokenString, TokenNumber:
+	case TokenIdent, TokenString, TokenNumber:
 		kind += fmt.Sprintf("(%v)", t.LiteralValue)
 	}
 
