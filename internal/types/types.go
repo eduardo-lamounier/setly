@@ -47,6 +47,10 @@ type Tuple struct {
 	Types []Type
 }
 
+type List struct {
+	ElementType Type
+}
+
 type Named struct {
 	Name       string
 	Underlying Type
@@ -89,6 +93,7 @@ func (t Nil) aType()     {}
 func (t Func) aType()    {}
 func (t Union) aType()   {}
 func (t Tuple) aType()   {}
+func (t List) aType()    {}
 func (t Named) aType()   {}
 
 func (t Invalid) Equals(other Type) bool {
@@ -211,6 +216,15 @@ func (t Tuple) Equals(other Type) bool {
 	}
 }
 
+func (t List) Equals(other Type) bool {
+	switch other := other.(type) {
+	case List:
+		return t.ElementType.Equals(other.ElementType)
+	default:
+		return false
+	}
+}
+
 func (t Named) Equals(other Type) bool {
 	switch other := other.(type) {
 	case Named:
@@ -284,6 +298,15 @@ func (t Tuple) Accepts(other Type) bool {
 	return t.Equals(other)
 }
 
+func (t List) Accepts(other Type) bool {
+	switch other := other.(type) {
+	case List:
+		return t.ElementType.Accepts(other.ElementType)
+	default:
+		return false
+	}
+}
+
 func (t Named) Accepts(other Type) bool {
 	return t.Equals(other)
 }
@@ -351,6 +374,10 @@ func (t Tuple) String() string {
 	return fmt.Sprintf("(%s)", strings.Join(types, ","))
 }
 
+func (t List) String() string {
+	return fmt.Sprintf("[%s]", t.ElementType)
+}
+
 func (t Named) String() string {
 	return t.Name
 }
@@ -373,6 +400,12 @@ func NewUnion(types ...Type) Union {
 func NewTuple(types ...Type) Tuple {
 	return Tuple{
 		Types: types,
+	}
+}
+
+func NewList(elem Type) List {
+	return List{
+		ElementType: elem,
 	}
 }
 
