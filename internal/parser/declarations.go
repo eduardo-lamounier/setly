@@ -90,7 +90,7 @@ func (p *parser) functionDeclaration() (stmt syntax.Stmt, err *parsingError) {
 		parametersType = append(parametersType, param.Type)
 	}
 
-	pat := syntax.NewIDPattern(name)
+	pat := syntax.NewIdentPattern(name)
 	stmt = syntax.NewLetStmt(
 		pat,
 		syntax.NewFuncTypeExpr(parametersType, returnType, loc),

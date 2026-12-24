@@ -24,7 +24,7 @@ func (p *parser) pattern() (pat syntax.Pattern, err *parsingError) {
 		pat = syntax.NewWildPattern(underscore.Location())
 	case p.match(syntax.TokenIdent):
 		name := p.prev()
-		pat = syntax.NewIDPattern(name)
+		pat = syntax.NewIdentPattern(name)
 	case p.match(syntax.TokenParenL):
 		var pats []syntax.Pattern
 

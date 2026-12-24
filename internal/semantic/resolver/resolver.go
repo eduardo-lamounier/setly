@@ -231,7 +231,7 @@ func (r *resolver) resolveType(
 func (r *resolver) definePatternVars(pat syntax.Pattern) {
 	switch pat := pat.(type) {
 	case syntax.WildPattern:
-	case syntax.IDPattern:
+	case syntax.IdentPattern:
 		r.defineVar(pat.Name.Lexeme)
 	case syntax.TuplePattern:
 		for _, pat := range pat.Pats {
