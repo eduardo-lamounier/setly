@@ -258,9 +258,7 @@ func (p *parser) continueStmt() (stmt syntax.Stmt, err *parsingError) {
 	return
 }
 
-// assignmentStmt ::= ( lvalue "=" expr ) | exprStmt .
-//
-// lvalue ::= [ expr "." ] ( ID | TUPLE_IDX ) .
+// assignmentStmt ::= ( expr "=" expr ) | exprStmt .
 func (p *parser) assignmentStmt() (stmt syntax.Stmt, err *parsingError) {
 	var expr syntax.Expr
 	expr, err = p.expr()
