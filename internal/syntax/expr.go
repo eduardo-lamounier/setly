@@ -94,6 +94,12 @@ type TupleIdxExpr struct {
 	Idx   Token
 }
 
+type ListExpr struct {
+	expr
+
+	Exprs []Expr
+}
+
 func newExprID() ExprID {
 	currNodeID++
 	return ExprID(currNodeID)
@@ -240,5 +246,13 @@ func NewTupleIdxExpr(tuple Expr, idx Token) TupleIdxExpr {
 
 		Tuple: tuple,
 		Idx:   idx,
+	}
+}
+
+func NewListExpr(exprs []Expr, loc Location) ListExpr {
+	return ListExpr{
+		expr: newExpr(loc),
+
+		Exprs: exprs,
 	}
 }
