@@ -51,7 +51,8 @@ func (c *checker) checkStmt(stmt syntax.Stmt, ret types.Type) (err *typeError) {
 	case syntax.ForNumStmt:
 		err = c.checkForNumStmt(stmt, ret)
 	case syntax.ReturnStmt:
-		// Since the resolver emitted no errors, we can be sure that:
+		// Since the resolver didn't mark this as a bad statement, we can be sure
+		// that:
 		// - any return statement is inside a function;
 		// - any return statement has the right amount of values.
 
