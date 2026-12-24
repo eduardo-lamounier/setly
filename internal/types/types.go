@@ -442,13 +442,20 @@ func Overlaps(a Type, b Type) bool {
 		return false
 	case Union:
 		return unionOverlapsWith(a, b)
+	case List:
+		switch b := b.(type) {
+		case List:
+			return Overlaps(a.ElementType, b.ElementType)
+		default:
+			return Overlaps(b, a)
+		}
 	case Named:
 		return Overlaps(a.Underlying, b)
 	case Invalid:
 		return true
 	default:
 		switch b := b.(type) {
-		case Any, Unknown, Never, Union, Named:
+		case Any, Unknown, Never, Union, Named, List:
 			return Overlaps(b, a)
 		default:
 			return a.Equals(b)
