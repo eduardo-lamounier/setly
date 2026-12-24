@@ -207,6 +207,13 @@ func (r *resolver) resolveExpr(expr syntax.Expr) (err *resolvingError) {
 		}
 	case syntax.TupleIdxExpr:
 		err = r.resolveExpr(expr.Tuple)
+	case syntax.ListExpr:
+		for _, listExpr := range expr.Exprs {
+			e := r.resolveExpr(listExpr)
+			if err == nil {
+				err = e
+			}
+		}
 	default:
 		panic("Not implemented expression kind to resolve.")
 	}
