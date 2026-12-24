@@ -289,6 +289,8 @@ func (r *resolver) resolveTypeExpr(
 				err = e
 			}
 		}
+	case syntax.ListTypeExpr:
+		err = r.resolveTypeExpr(typeExpr.ElementType)
 	default:
 		panic("Not implemented type expression kind to resolve.")
 	}
