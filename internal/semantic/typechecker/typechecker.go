@@ -121,6 +121,9 @@ func (c *checker) elaborateType(typeExpr syntax.TypeExpr) (typ types.Type) {
 		}
 
 		typ = types.NewTuple(tupleTypes...)
+	case syntax.ListTypeExpr:
+		elem := c.elaborateType(typeExpr.ElementType)
+		typ = types.NewList(elem)
 	default:
 		panic("Not implemented type expression kind to elaborate.")
 	}
