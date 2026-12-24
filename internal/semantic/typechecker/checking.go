@@ -89,6 +89,34 @@ func (c *checker) checkStmt(stmt syntax.Stmt, ret types.Type) (err *typeError) {
 	return
 }
 
+func (c *checker) checkExpr(
+	expr syntax.Expr,
+	expected types.Type,
+	valueIsUsed bool,
+) (err *typeError) {
+	switch expr := expr.(type) {
+	default:
+		var typ types.Type
+		typ, err = c.inferExpr(expr, valueIsUsed)
+		if err != nil {
+			return
+		}
+
+		if !expected.Accepts(typ) {
+			c.reportErrorAt(
+				fmt.Sprintf(
+					"Value of type %s cannot be used as a %s.", typ, expected,
+				),
+				expr.Location(),
+			)
+			err = &typeError{}
+			return
+		}
+	}
+
+	return
+}
+
 func (c *checker) checkBlock(
 	stmts []syntax.Stmt, ret types.Type, ctx *context,
 ) (err *typeError) {
