@@ -367,6 +367,25 @@ func (i *interpreter) evaluate(
 
 		value, typ := tuple.(runtime.Tuple).Get(idx)
 		return value, typ, nil
+	case syntax.ListExpr:
+		listValues := make([]runtime.Value, len(expr.Exprs))
+		listTypes := make([]types.Type, len(expr.Exprs))
+
+		for idx, expr := range expr.Exprs {
+			v, t, err := i.evaluate(expr)
+			if err != nil {
+				return nil, nil, err
+			}
+
+			listValues[idx] = v
+			listTypes[idx] = t
+		}
+
+		list := runtime.List{
+			Values: listValues,
+			Types:  listTypes,
+		}
+		return list, i.typeFromValue(list), nil
 	default:
 		panic("Not implemented expr kind to evaluate.")
 	}
