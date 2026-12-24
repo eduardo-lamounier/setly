@@ -4,6 +4,7 @@ package interpreter
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/eduardo-lamounier/setly/internal/runtime"
 	"github.com/eduardo-lamounier/setly/internal/syntax"
@@ -66,6 +67,26 @@ func (i interpreter) typeFromValue(value runtime.Value) types.Type {
 			paramsType,
 			returnType,
 		)
+	case runtime.Tuple:
+		panic("Didn't implement getting type from tuple in runtime.")
+	case runtime.List:
+		typs := []types.Type{}
+
+		for _, listType := range value.Types {
+			duplicate := slices.ContainsFunc(typs, func(t types.Type) bool {
+				return t.Equals(listType)
+			})
+
+			if !duplicate {
+				typs = append(typs, listType)
+			}
+		}
+
+		if len(typs) == 1 {
+			return types.NewList(typs[0])
+		}
+
+		return types.NewList(types.NewUnion(typs...))
 	}
 
 	panic("Invalid runtime value to get a supported type.")
