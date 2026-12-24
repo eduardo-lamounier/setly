@@ -55,6 +55,11 @@ type Tuple struct {
 	Types  []types.Type
 }
 
+type List struct {
+	Values []Value
+	Types  []types.Type
+}
+
 var stdScanner = bufio.NewScanner(os.Stdin)
 
 // NOTE: These should also be defined in internal/types:
@@ -167,6 +172,7 @@ func (n Nil) value()        {}
 func (f Func) value()       {}
 func (f NativeFunc) value() {}
 func (t Tuple) value()      {}
+func (t List) value()       {}
 
 func (n Number) String() string {
 	return n.Stringify()
@@ -228,6 +234,10 @@ func (t Tuple) String() string {
 	return t.Stringify()
 }
 
+func (t List) String() string {
+	return t.Stringify()
+}
+
 func (n Number) Stringify() string {
 	return strings.TrimSuffix(fmt.Sprint(float64(n)), ".0")
 }
@@ -272,6 +282,16 @@ func (t Tuple) Stringify() string {
 	}
 
 	return fmt.Sprintf("(%s)", strings.Join(values, ","))
+}
+
+func (t List) Stringify() string {
+	values := make([]string, len(t.Values))
+
+	for i, v := range t.Values {
+		values[i] = fmt.Sprint(v)
+	}
+
+	return fmt.Sprintf("[%s]", strings.Join(values, ","))
 }
 
 func ValueFromLiteral(literal any) Value {
