@@ -2,6 +2,7 @@ package typechecker
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/eduardo-lamounier/setly/internal/syntax"
@@ -77,6 +78,8 @@ func (c *checker) inferExpr(
 		typ, err = c.inferTupleExpr(expr)
 	case syntax.TupleIdxExpr:
 		typ, err = c.inferTupleIdxExpr(expr)
+	case syntax.ListExpr:
+		typ, err = c.inferListExpr(expr)
 	default:
 		panic("Not implemented expression kind to type check.")
 	}
@@ -350,5 +353,30 @@ func (c *checker) inferTupleIdxExpr(
 		return
 	}
 
+	return
+}
+
+func (c *checker) inferListExpr(
+	expr syntax.ListExpr,
+) (typ types.Type, err *typeError) {
+	typs := []types.Type{}
+
+	for _, listExpr := range expr.Exprs {
+		var listType types.Type
+		listType, err = c.inferExpr(listExpr, true)
+		if err != nil {
+			return
+		}
+
+		duplicate := slices.ContainsFunc(typs, func(t types.Type) bool {
+			return t.Equals(listType)
+		})
+
+		if !duplicate {
+			typs = append(typs, listType)
+		}
+	}
+
+	typ = types.NewList(types.NewUnion(typs...))
 	return
 }
