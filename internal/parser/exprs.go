@@ -199,7 +199,7 @@ func (p *parser) tupleIdx() (idx syntax.Token, err *parsingError) {
 // callExpr ::= primary
 // {
 // ( "(" argumentsList ")" )
-// | ( "." ( IDENT | TUPLE_IDX )
+// | ( "." ( IDENT | TUPLE_IDX ) )
 // } .
 //
 // argumentsList ::= [ expr { "," expr } [ "," ] ] .
