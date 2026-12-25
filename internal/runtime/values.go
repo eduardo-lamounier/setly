@@ -12,7 +12,7 @@ import (
 )
 
 type Value interface {
-	value()
+	aValue()
 
 	fmt.Stringer
 
@@ -160,13 +160,13 @@ var NativeFunctions = map[string]struct {
 func (f Func) aCallable()       {}
 func (f NativeFunc) aCallable() {}
 
-func (n Number) value()     {}
-func (s String) value()     {}
-func (b Bool) value()       {}
-func (n Nil) value()        {}
-func (f Func) value()       {}
-func (f NativeFunc) value() {}
-func (t Tuple) value()      {}
+func (n Number) aValue()     {}
+func (s String) aValue()     {}
+func (b Bool) aValue()       {}
+func (n Nil) aValue()        {}
+func (f Func) aValue()       {}
+func (f NativeFunc) aValue() {}
+func (t Tuple) aValue()      {}
 
 func (n Number) String() string {
 	return n.Stringify()
