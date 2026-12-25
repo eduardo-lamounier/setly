@@ -199,7 +199,7 @@ func (p *parser) tupleIdx() (idx syntax.Token, err *parsingError) {
 // callExpr ::= primary
 // {
 // ( "(" argumentsList ")" )
-// | ( "." ( IDENT | TUPLE_IDX ) )
+// | ( "." TUPLE_IDX )
 // } .
 //
 // argumentsList ::= [ expr { "," expr } [ "," ] ] .
@@ -237,8 +237,6 @@ func (p *parser) callExpr() (expr syntax.Expr, err *parsingError) {
 			expr = syntax.NewCallExpr(expr, arguments)
 		} else if p.match(syntax.TokenDot) {
 			switch {
-			case p.match(syntax.TokenIdent):
-				// TODO: Handle fields in records.
 			case p.match(syntax.TokenParenL):
 				var idx syntax.Token
 				idx, err = p.tupleIdx()
