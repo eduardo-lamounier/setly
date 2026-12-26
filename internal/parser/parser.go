@@ -10,6 +10,19 @@ import (
 	"github.com/eduardo-lamounier/setly/internal/syntax"
 )
 
+/***** Grammar notation ********************************************************
+
+The grammar uses a variation of EBNF notation.
+
+- `::=` defines a production.
+- `|` separates alternatives.
+- `[ ... ]` denotes an optional expression.
+- `{ ... }` denotes zero or more repetitions.
+- `( ... )` groups expressions.
+- `"..."` denotes literal tokens.
+- `.` terminates a production.
+*******************************************************************************/
+
 type counter struct {
 	stmts     int
 	exprs     int
@@ -156,19 +169,6 @@ func (p *parser) synchronize() {
 		}
 	}
 }
-
-/***** Grammar notation ********************************************************
-
-The grammar uses a variation of EBNF notation.
-
-- `::=` defines a production.
-- `|` separates alternatives.
-- `[ ... ]` denotes an optional expression.
-- `{ ... }` denotes zero or more repetitions.
-- `( ... )` groups expressions.
-- `"..."` denotes literal tokens.
-- `.` terminates a production.
-*******************************************************************************/
 
 func Parse(source string, tokens []syntax.Token) (
 	[]syntax.Stmt, bool, []diagnostics.Diagnostic,
