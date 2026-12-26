@@ -100,6 +100,13 @@ type ListExpr struct {
 	Exprs []Expr
 }
 
+type ListIdxExpr struct {
+	expr
+
+	List Expr
+	Idx  Expr
+}
+
 func newExprID() ExprID {
 	currNodeID++
 	return ExprID(currNodeID)
@@ -254,5 +261,14 @@ func NewListExpr(exprs []Expr, loc Location) ListExpr {
 		expr: newExpr(loc),
 
 		Exprs: exprs,
+	}
+}
+
+func NewListIdxExpr(list Expr, idx Expr) ListIdxExpr {
+	return ListIdxExpr{
+		expr: newExpr(list.Location()),
+
+		List: list,
+		Idx:  idx,
 	}
 }
