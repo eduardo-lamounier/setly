@@ -172,7 +172,7 @@ func (n Nil) aValue()        {}
 func (f Func) aValue()       {}
 func (f NativeFunc) aValue() {}
 func (t Tuple) aValue()      {}
-func (t List) aValue()       {}
+func (l List) aValue()       {}
 
 func (n Number) String() string {
 	return n.Stringify()
@@ -234,8 +234,8 @@ func (t Tuple) String() string {
 	return t.Stringify()
 }
 
-func (t List) String() string {
-	return t.Stringify()
+func (l List) String() string {
+	return l.Stringify()
 }
 
 func (n Number) Stringify() string {
@@ -284,10 +284,10 @@ func (t Tuple) Stringify() string {
 	return fmt.Sprintf("(%s)", strings.Join(values, ","))
 }
 
-func (t List) Stringify() string {
-	values := make([]string, len(t.Values))
+func (l List) Stringify() string {
+	values := make([]string, len(l.Values))
 
-	for i, v := range t.Values {
+	for i, v := range l.Values {
 		values[i] = fmt.Sprint(v)
 	}
 
