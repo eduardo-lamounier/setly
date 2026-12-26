@@ -407,6 +407,11 @@ func (c *checker) inferListExpr(
 		}
 	}
 
-	typ = types.NewList(types.NewUnion(typs...))
+	if len(typs) == 1 {
+		typ = types.NewList(typs[0])
+	} else {
+		typ = types.NewList(types.NewUnion(typs...))
+	}
+
 	return
 }
