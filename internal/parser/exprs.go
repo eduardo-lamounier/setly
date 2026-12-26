@@ -232,7 +232,7 @@ func (p *parser) tupleIdx() (idx syntax.Token, err *parsingError) {
 // callExpr ::= primary
 // {
 // ( "(" argumentsList ")" )
-// | ( "." TUPLE_IDX )
+// | ( ( "." TUPLE_IDX ) | ( "[" expr "]" ) )
 // } .
 //
 // argumentsList ::= [ expr { "," expr } [ "," ] ] .
@@ -283,6 +283,19 @@ func (p *parser) callExpr() (expr syntax.Expr, err *parsingError) {
 					fmt.Sprintf("Expected field after '.', got '%s'.", p.peek().Lexeme),
 				)
 				p.advance()
+				err = &parsingError{}
+				return
+			}
+		} else if p.match(syntax.TokenBracketL) {
+			var idx syntax.Expr
+			idx, err = p.expr()
+			if err != nil {
+				return
+			}
+
+			expr = syntax.NewListIdxExpr(expr, idx)
+
+			if p.expect(syntax.TokenBracketR) == nil {
 				err = &parsingError{}
 				return
 			}
