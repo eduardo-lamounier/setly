@@ -51,6 +51,29 @@ func (c *checker) reportNoField(
 	)
 }
 
+func (c *checker) reportTypeToIndex(
+	typ types.Type,
+	loc syntax.Location,
+) {
+	c.reportErrorAt(
+		fmt.Sprintf("Cannot index value of type %s.", typ),
+		loc,
+	)
+}
+
+func (c *checker) reportListIdxType(
+	typ types.Type,
+	loc syntax.Location,
+) {
+	c.reportErrorAt(
+		fmt.Sprintf(
+			"Cannot use value of type %s as index. Expected a %s.",
+			typ, types.Number{},
+		),
+		loc,
+	)
+}
+
 type typeError struct{}
 
 // Converts a [syntax.TypeExpr] type representation to a [types.Type] type

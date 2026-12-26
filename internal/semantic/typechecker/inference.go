@@ -100,23 +100,14 @@ func (c *checker) inferExpr(
 			}
 
 			if !idx.Equals(types.Number{}) {
-				c.reportErrorAt(
-					fmt.Sprintf(
-						"Cannot use value of type %s as index. Expected a %s.",
-						idx, types.Number{},
-					),
-					expr.Idx.Location(),
-				)
+				c.reportListIdxType(idx, expr.Idx.Location())
 				err = &typeError{}
 				return
 			}
 
 			typ = list.ElementType
 		default:
-			c.reportErrorAt(
-				fmt.Sprintf("Cannot index value of type %s.", list),
-				expr.Location(),
-			)
+			c.reportTypeToIndex(list, expr.Idx.Location())
 			err = &typeError{}
 		}
 	default:
