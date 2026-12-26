@@ -3,6 +3,7 @@ package runtime
 import (
 	"bufio"
 	"fmt"
+	"math"
 	"os"
 	"strconv"
 	"strings"
@@ -311,6 +312,10 @@ func ValueFromLiteral(literal any) Value {
 
 // =============================================================================
 
+func (n Number) IsInt() bool {
+	return math.Trunc(float64(n)) == float64(n)
+}
+
 func (f Func) Arity() int {
 	return len(f.Declaration.Parameters)
 }
@@ -326,6 +331,17 @@ func (t Tuple) Get(idx int) (value Value, typ types.Type) {
 func (t *Tuple) Set(idx int, value Value, typ types.Type) {
 	t.Values[idx] = value
 	t.Types[idx] = typ
+}
+
+func (l List) Repeated(times int) List {
+	var res List
+
+	for range times {
+		res.Values = append(res.Values, l.Values...)
+		res.Types = append(res.Types, l.Types...)
+	}
+
+	return res
 }
 
 func typeExprToString(typeExpr syntax.TypeExpr) string {
