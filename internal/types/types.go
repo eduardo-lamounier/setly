@@ -472,3 +472,23 @@ func (t Named) BaseType() (base Type) {
 
 	return
 }
+
+func IsUnion(typ Type) bool {
+	_, ok := typ.(Union)
+	return ok
+}
+
+func IsFunc(typ Type) bool {
+	_, ok := typ.(Func)
+	return ok
+}
+
+func IsTuple(typ Type) bool {
+	_, ok := typ.(Tuple)
+	return ok
+}
+
+func IsList(typ Type) bool {
+	_, ok := typ.(List)
+	return ok
+}
