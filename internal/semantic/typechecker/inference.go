@@ -80,6 +80,45 @@ func (c *checker) inferExpr(
 		typ, err = c.inferTupleIdxExpr(expr)
 	case syntax.ListExpr:
 		typ, err = c.inferListExpr(expr)
+	case syntax.ListIdxExpr:
+		var list types.Type
+		list, err = c.inferExpr(expr.List, true)
+		if err != nil {
+			return
+		}
+
+		if t, ok := list.(types.Named); ok {
+			list = t.BaseType()
+		}
+
+		switch list := list.(type) {
+		case types.List:
+			var idx types.Type
+			idx, err = c.inferExpr(expr.Idx, true)
+			if err != nil {
+				return
+			}
+
+			if !idx.Equals(types.Number{}) {
+				c.reportErrorAt(
+					fmt.Sprintf(
+						"Cannot use value of type %s as index. Expected a %s.",
+						idx, types.Number{},
+					),
+					expr.Idx.Location(),
+				)
+				err = &typeError{}
+				return
+			}
+
+			typ = list.ElementType
+		default:
+			c.reportErrorAt(
+				fmt.Sprintf("Cannot index value of type %s.", list),
+				expr.Location(),
+			)
+			err = &typeError{}
+		}
 	default:
 		panic("Not implemented expression kind to type check.")
 	}

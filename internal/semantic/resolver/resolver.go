@@ -214,6 +214,13 @@ func (r *resolver) resolveExpr(expr syntax.Expr) (err *resolvingError) {
 				err = e
 			}
 		}
+	case syntax.ListIdxExpr:
+		err = r.resolveExpr(expr.List)
+
+		e := r.resolveExpr(expr.Idx)
+		if err == nil {
+			err = e
+		}
 	default:
 		panic("Not implemented expression kind to resolve.")
 	}
