@@ -426,6 +426,27 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 		if err == nil {
 			err = e
 		}
+	case syntax.ForListStmt:
+		wereInsideLoop := r.InsideLoop
+		r.InsideLoop = true
+
+		defer func() {
+			r.InsideLoop = wereInsideLoop
+		}()
+
+		r.beginScope()
+		defer r.endScope()
+
+		err = r.resolveExpr(stmt.List)
+
+		r.defineVar(stmt.Var.Lexeme)
+
+		r.beginScope()
+		defer r.endScope()
+		e := r.resolveAll(stmt.Block)
+		if err == nil {
+			err = e
+		}
 	case syntax.ReturnStmt:
 		if r.EnclosingFunc == nil {
 			r.reportErrorAt("Can't return outside a function.", stmt.Location())
