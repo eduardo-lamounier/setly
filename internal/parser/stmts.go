@@ -1,6 +1,10 @@
 package parser
 
-import "github.com/eduardo-lamounier/setly/internal/syntax"
+import (
+	"fmt"
+
+	"github.com/eduardo-lamounier/setly/internal/syntax"
+)
 
 // NOTE: ***********************************************************************
 // The notation used to define the grammar rules is documented in
@@ -129,7 +133,10 @@ func (p *parser) whileStmt() (stmt syntax.Stmt, err *parsingError) {
 	return
 }
 
+// forStmt ::= forNumStmt | forListStmt .
+//
 // forNumStmt ::= "for" IDENT "=" expr "," expr [ "," expr ] blockStmt .
+// forListStmt ::= "for" IDENT "in" expr blockStmt .
 func (p *parser) forStmt() (stmt syntax.Stmt, err *parsingError) {
 	loc := p.prev().Location()
 
@@ -140,7 +147,33 @@ func (p *parser) forStmt() (stmt syntax.Stmt, err *parsingError) {
 
 	varName := p.prev()
 
-	if p.expect(syntax.TokenEqual) == nil {
+	if p.match(syntax.TokenIn) {
+		var list syntax.Expr
+		list, err = p.expr()
+		if err != nil {
+			return
+		}
+
+		if p.expect(syntax.TokenBraceL) == nil {
+			err = &parsingError{}
+			return
+		}
+
+		var block []syntax.Stmt
+		block, err = p.blockStmt()
+		if err != nil {
+			return
+		}
+
+		stmt = syntax.NewForListStmt(varName, list, block, loc)
+		return
+	}
+
+	got := p.peek()
+	if p.expectWithMsg(
+		syntax.TokenEqual,
+		fmt.Sprintf("Expected '=' or 'in', got '%s'.", got),
+	) {
 		err = &parsingError{}
 		return
 	}
@@ -281,7 +314,7 @@ func (p *parser) assignmentStmt() (stmt syntax.Stmt, err *parsingError) {
 	return
 }
 
-// stmt ::= blockStmt | ifStmt | whileStmt | forNumStmt | repeatStmt
+// stmt ::= blockStmt | ifStmt | whileStmt | forStmt | repeatStmt
 // | returnStmt | breakStmt | continueStmt | exprStmt .
 func (p *parser) stmt() (stmt syntax.Stmt, err *parsingError) {
 	switch {
