@@ -333,6 +333,15 @@ func (t *Tuple) Set(idx int, value Value, typ types.Type) {
 	t.Types[idx] = typ
 }
 
+func (l List) Get(idx int) (value Value, typ types.Type) {
+	return l.Values[idx], l.Types[idx]
+}
+
+func (l *List) Set(idx int, value Value, typ types.Type) {
+	l.Values[idx] = value
+	l.Types[idx] = typ
+}
+
 func (l List) Repeated(times int) List {
 	var res List
 

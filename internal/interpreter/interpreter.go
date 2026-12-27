@@ -387,7 +387,7 @@ func (i *interpreter) evaluate(
 		}
 		return list, i.typeFromValue(list), nil
 	case syntax.ListIdxExpr:
-		l, _, err := i.evaluate(expr.List)
+		list, _, err := i.evaluate(expr.List)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -399,8 +399,8 @@ func (i *interpreter) evaluate(
 
 		idx := int(idxValue.(runtime.Number))
 
-		list := l.(runtime.List)
-		return list.Values[idx], list.Types[idx], nil
+		value, typ := list.(runtime.List).Get(idx)
+		return value, typ, nil
 	default:
 		panic("Not implemented expr kind to evaluate.")
 	}
