@@ -342,6 +342,14 @@ func (l *List) Set(idx int, value Value, typ types.Type) {
 	l.Types[idx] = typ
 }
 
+func (l List) Len() int {
+	if len(l.Values) != len(l.Types) {
+		panic("The list didn't track some type or value.")
+	}
+
+	return len(l.Values)
+}
+
 func (l List) Repeated(times int) List {
 	var res List
 
