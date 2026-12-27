@@ -413,7 +413,14 @@ func (i *interpreter) evaluate(
 
 		idx := int(idxValue.(runtime.Number))
 
-		value, typ := list.(runtime.List).Get(idx)
+		value, typ, e := list.(runtime.List).Get(idx)
+		if e != nil {
+			return nil, nil, &runtime.Error{
+				Line:    expr.Line(),
+				Message: e.Error(),
+			}
+		}
+
 		return value, typ, nil
 	default:
 		panic("Not implemented expr kind to evaluate.")

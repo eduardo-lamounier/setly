@@ -2,6 +2,7 @@ package runtime
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"math"
 	"os"
@@ -333,13 +334,30 @@ func (t *Tuple) Set(idx int, value Value, typ types.Type) {
 	t.Types[idx] = typ
 }
 
-func (l List) Get(idx int) (value Value, typ types.Type) {
-	return l.Values[idx], l.Types[idx]
+func (l List) idxOutOfBounds(idx int) string {
+	return fmt.Sprintf(
+		"Index %d is out of bounds for list with %d elements.",
+		idx, l.Len(),
+	)
 }
 
-func (l *List) Set(idx int, value Value, typ types.Type) {
+func (l List) Get(idx int) (value Value, typ types.Type, err error) {
+	if idx < 0 || idx >= l.Len() {
+		return nil, nil, errors.New(l.idxOutOfBounds(idx))
+	}
+
+	return l.Values[idx], l.Types[idx], nil
+}
+
+func (l *List) Set(idx int, value Value, typ types.Type) (err error) {
+	if idx < 0 || idx >= l.Len() {
+		return errors.New(l.idxOutOfBounds(idx))
+	}
+
 	l.Values[idx] = value
 	l.Types[idx] = typ
+
+	return
 }
 
 func (l List) Len() int {
