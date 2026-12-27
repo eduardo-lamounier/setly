@@ -281,7 +281,14 @@ func (t Func) Accepts(other Type) bool {
 }
 
 func (t Tuple) Accepts(other Type) bool {
-	return t.Equals(other)
+	switch other := other.(type) {
+	case Tuple:
+		return slices.EqualFunc(t.Types, other.Types, func(a Type, b Type) bool {
+			return a.Accepts(b)
+		})
+	default:
+		return false
+	}
 }
 
 func (t Named) Accepts(other Type) bool {
