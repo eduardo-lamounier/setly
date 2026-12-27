@@ -162,7 +162,6 @@ func (c *checker) inferBinaryExpr(
 		}
 	case syntax.TokenPlus,
 		syntax.TokenMinus,
-		syntax.TokenStar,
 		syntax.TokenSlash:
 
 		if !l.Equals(types.Number{}) && !l.Equals(types.String{}) {
@@ -173,6 +172,24 @@ func (c *checker) inferBinaryExpr(
 		if !l.Equals(r) {
 			mismatch()
 			return
+		}
+	case syntax.TokenStar:
+		if types.IsList(l) {
+			if !r.Equals(types.Number{}) {
+				mismatch()
+				return
+			}
+
+			return
+		}
+
+		if !l.Equals(types.Number{}) && !l.Equals(types.String{}) {
+			undefOpForType()
+			return
+		}
+
+		if !l.Equals(r) {
+			mismatch()
 		}
 	case syntax.TokenEqualEqual,
 		syntax.TokenTildeEqual:

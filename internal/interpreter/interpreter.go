@@ -242,7 +242,21 @@ func (i *interpreter) evaluate(
 		case syntax.TokenMinus:
 			return l.(runtime.Number) - r.(runtime.Number), lty, nil
 		case syntax.TokenStar:
-			return l.(runtime.Number) * r.(runtime.Number), lty, nil
+			if l, ok := l.(runtime.Number); ok {
+				return l * r.(runtime.Number), lty, nil
+			}
+
+			if !r.(runtime.Number).IsInt() {
+				return nil, nil, &runtime.Error{
+					Line: expr.Line(),
+					Message: fmt.Sprintf(
+						"Cannot repeat list %s times, must be an integer.",
+						r.(runtime.Number),
+					),
+				}
+			}
+
+			return l.(runtime.List).Repeated(int(r.(runtime.Number))), lty, nil
 		case syntax.TokenSlash:
 			if r.(runtime.Number) == 0 {
 				return nil, nil, &runtime.Error{
