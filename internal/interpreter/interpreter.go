@@ -653,6 +653,50 @@ func (i *interpreter) execute(
 				controlVar+step.(runtime.Number),
 			)
 		}
+	case syntax.ForListStmt:
+		prev := i.Environment
+
+		i.Environment = runtime.NewEnvironment(i.Environment)
+		defer func() { i.Environment = prev }()
+
+		l, _, err := i.evaluate(stmt.List)
+		if err != nil {
+			return err, nil
+		}
+
+		list := l.(runtime.List)
+
+		if list.Len() == 0 {
+			break
+		}
+
+		first, _, _ := list.Get(0)
+
+		i.Environment.Define(
+			stmt.Var.Lexeme,
+			i.typeFromValue(first),
+			first, // Could be anything, since it's overwritten anyway
+		)
+
+		for idx := 0; idx < list.Len(); idx++ {
+			v, t, _ := list.Get(idx)
+			i.Environment.Assign(stmt.Var.Lexeme, t, v)
+
+			err, compl := i.executeBlock(
+				stmt.Block, runtime.NewEnvironment(i.Environment),
+			)
+
+			if err != nil {
+				return err, nil
+			}
+
+			switch compl.(type) {
+			case breakCompletion:
+				return nil, normalCompletion{}
+			case returnCompletion:
+				return nil, compl
+			}
+		}
 	case syntax.ReturnStmt:
 		if stmt.Value == nil {
 			return nil, returnCompletion{Value: runtime.Nil{}}
