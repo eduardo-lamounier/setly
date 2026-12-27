@@ -73,6 +73,7 @@ var (
 	NativeToNum = NewFunc([]Type{String{}}, Number{})
 	NativeToStr = NewFunc([]Type{Number{}}, String{})
 	NativeInput = NewFunc([]Type{}, String{})
+	NativeLen   = NewFunc([]Type{NewList(Any{})}, Number{})
 )
 
 var NativeFunctions = map[string]Func{
@@ -80,6 +81,7 @@ var NativeFunctions = map[string]Func{
 	"tonum": NativeToNum,
 	"tostr": NativeToStr,
 	"input": NativeInput,
+	"len":   NativeLen,
 }
 
 func (t Invalid) aType() {}

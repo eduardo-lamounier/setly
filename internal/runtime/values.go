@@ -140,6 +140,17 @@ var (
 			return s, nil, nil
 		},
 	}
+	NativeLen = NativeFunc{
+		"len",
+		1,
+		types.NativeInput.ParamsType,
+		[]string{},
+		types.NativeInput.ReturnType,
+
+		func(line int, arguments []Value) (Value, types.Type, *Error) {
+			return Number(arguments[0].(List).Len()), types.Number{}, nil
+		},
+	}
 )
 
 var NativeFunctions = map[string]struct {
@@ -161,6 +172,10 @@ var NativeFunctions = map[string]struct {
 	"input": {
 		Value: NativeInput,
 		Type:  types.NativeInput,
+	},
+	"len": {
+		Value: NativeLen,
+		Type:  types.NativeLen,
 	},
 }
 
