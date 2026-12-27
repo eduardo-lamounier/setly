@@ -70,6 +70,14 @@ type ForNumStmt struct {
 	Block []Stmt
 }
 
+type ForListStmt struct {
+	stmt
+
+	Var   Token
+	List  Expr
+	Block []Stmt
+}
+
 type ReturnStmt struct {
 	stmt
 
@@ -214,6 +222,21 @@ func NewForNumStmt(
 		Start: start,
 		Limit: limit,
 		Step:  step,
+		Block: block,
+	}
+}
+
+func NewForListStmt(
+	varName Token,
+	list Expr,
+	block []Stmt,
+	loc Location,
+) ForListStmt {
+	return ForListStmt{
+		stmt: newStmt(loc),
+
+		Var:   varName,
+		List:  list,
 		Block: block,
 	}
 }
