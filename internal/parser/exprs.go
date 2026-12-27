@@ -58,7 +58,7 @@ func (p *parser) paramsList() (
 // | tupleExpr .
 //
 // functionExpr ::= "func" "(" paramsList ")" [ "->" typeExpr ] blockStmt .
-// listExpr     ::= "[" expr { "," expr } [ "," ] "]"
+// listExpr     ::= "[" [ expr { "," expr } [ "," ] ] "]"
 // varExpr      ::= IDENT .
 // literalExpr  ::= "nil" | "false" | "true" | STRING | NUMBER .
 // groupingExpr ::= "(" expr ")" .
@@ -111,6 +111,14 @@ func (p *parser) primaryExpr() (expr syntax.Expr, err *parsingError) {
 
 		exprs := []syntax.Expr{}
 
+		defer func() {
+			expr = syntax.NewListExpr(exprs, loc)
+		}()
+
+		if p.match(syntax.TokenBracketR) {
+			return
+		}
+
 		for {
 			expr, err = p.expr()
 			if err != nil {
@@ -132,8 +140,6 @@ func (p *parser) primaryExpr() (expr syntax.Expr, err *parsingError) {
 				break
 			}
 		}
-
-		expr = syntax.NewListExpr(exprs, loc)
 		return
 	}
 
