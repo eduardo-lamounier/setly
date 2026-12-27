@@ -50,6 +50,8 @@ func (c *checker) checkStmt(stmt syntax.Stmt, ret types.Type) (err *typeError) {
 		}
 	case syntax.ForNumStmt:
 		err = c.checkForNumStmt(stmt, ret)
+	case syntax.ForListStmt:
+		err = c.checkForListStmt(stmt, ret)
 	case syntax.ReturnStmt:
 		// Since the resolver didn't mark this as a bad statement, we can be sure
 		// that:
@@ -363,6 +365,35 @@ func (c *checker) checkForNumStmt(
 	c.Context.defineVar(stmt.Var.Lexeme, types.Number{})
 
 	e = c.checkBlock(stmt.Block, ret, newContext(c.Context))
+	if err == nil {
+		err = e
+	}
+
+	return
+}
+
+func (c *checker) checkForListStmt(
+	stmt syntax.ForListStmt, ret types.Type,
+) (err *typeError) {
+	prev := c.Context
+
+	c.Context = newContext(c.Context)
+	defer func() { c.Context = prev }()
+
+	var list types.Type
+	list, err = c.inferExpr(stmt.List, true)
+
+	if !types.IsList(list) {
+		c.reportErrorAt(
+			fmt.Sprintf("Expected a list, got value of type %s.", list),
+			stmt.List.Location(),
+		)
+		err = &typeError{}
+	}
+
+	c.Context.defineVar(stmt.Var.Lexeme, list.(types.List).ElementType)
+
+	e := c.checkBlock(stmt.Block, ret, newContext(c.Context))
 	if err == nil {
 		err = e
 	}
