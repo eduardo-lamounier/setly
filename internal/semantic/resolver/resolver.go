@@ -345,7 +345,10 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 		err = r.resolveExpr(stmt.RValue)
 
 		switch expr := stmt.LValue.(type) {
-		case syntax.VarExpr, syntax.TupleExpr, syntax.TupleIdxExpr:
+		case syntax.VarExpr,
+			syntax.TupleExpr,
+			syntax.TupleIdxExpr,
+			syntax.ListIdxExpr:
 		default:
 			r.reportErrorAt("Invalid assignment target.", expr.Location())
 			err = &resolvingError{}

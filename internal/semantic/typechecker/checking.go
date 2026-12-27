@@ -268,6 +268,36 @@ func (c *checker) checkAssignStmt(stmt syntax.AssignStmt) (err *typeError) {
 			err = &typeError{}
 			return
 		}
+	case syntax.ListIdxExpr:
+		typ, err = c.inferExpr(expr.List, true)
+		if err != nil {
+			return
+		}
+
+		if t, ok := typ.(types.Named); ok {
+			typ = t.BaseType()
+		}
+
+		switch t := typ.(type) {
+		case types.List:
+			var idx types.Type
+			idx, err = c.inferExpr(expr.Idx, true)
+			if err != nil {
+				return
+			}
+
+			if !idx.Equals(types.Number{}) {
+				c.reportListIdxType(idx, expr.Idx.Location())
+				err = &typeError{}
+				return
+			}
+
+			typ = t.ElementType
+		default:
+			c.reportTypeToIndex(typ, expr.Idx.Location())
+			err = &typeError{}
+			return
+		}
 	default:
 		panic("Assignment not implemented for expression kind.")
 	}

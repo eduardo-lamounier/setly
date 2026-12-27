@@ -453,6 +453,20 @@ func (i *interpreter) assignExprTo(
 		idx := int(expr.Idx.LiteralValue.(float64))
 		t := tuple.(runtime.Tuple)
 		t.Set(idx, value, typ)
+	case syntax.ListIdxExpr:
+		list, _, err := i.evaluate(expr.List)
+		if err != nil {
+			return err, nil
+		}
+
+		idx, _, err := i.evaluate(expr.Idx)
+		if err != nil {
+			return err, nil
+		}
+
+		idxv := int(idx.(runtime.Number))
+		list.(runtime.List).Values[idxv] = value
+		list.(runtime.List).Types[idxv] = typ
 	default:
 		panic("Not implemented expression to assign value to.")
 	}
