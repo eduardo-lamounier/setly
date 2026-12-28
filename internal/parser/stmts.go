@@ -135,13 +135,16 @@ func (p *parser) whileStmt() (stmt syntax.Stmt, err *parsingError) {
 
 // forStmt ::= forNumStmt | forListStmt .
 //
-// forNumStmt ::= "for" IDENT "=" expr "," expr [ "," expr ] blockStmt .
+// forNumStmt ::= "for" pattern "=" expr "," expr [ "," expr ] blockStmt .
 // forListStmt ::= "for" IDENT "in" expr blockStmt .
 func (p *parser) forStmt() (stmt syntax.Stmt, err *parsingError) {
 	loc := p.prev().Location()
 
-	if !p.expectWithMsg(syntax.TokenIdent, "Expected variable name.") {
-		err = &parsingError{}
+	patternFirstToken := p.peek()
+
+	var pat syntax.Pattern
+	pat, err = p.pattern()
+	if err != nil {
 		return
 	}
 
@@ -169,10 +172,19 @@ func (p *parser) forStmt() (stmt syntax.Stmt, err *parsingError) {
 		return
 	}
 
+	if _, ok := pat.(syntax.TuplePattern); ok {
+		p.reportErrorAt(
+			patternFirstToken,
+			"Expected variable name, but got tuple unpacking.",
+		)
+		err = &parsingError{}
+		return
+	}
+
 	got := p.peek()
-	if p.expectWithMsg(
+	if !p.expectWithMsg(
 		syntax.TokenEqual,
-		fmt.Sprintf("Expected '=' or 'in', got '%s'.", got),
+		fmt.Sprintf("Expected '=' (or ',' for iteration), got '%s'.", got.Lexeme),
 	) {
 		err = &parsingError{}
 		return
@@ -215,7 +227,7 @@ func (p *parser) forStmt() (stmt syntax.Stmt, err *parsingError) {
 		return
 	}
 
-	stmt = syntax.NewForNumStmt(varName, start, limit, step, block, loc)
+	stmt = syntax.NewForNumStmt(pat, start, limit, step, block, loc)
 	return
 }
 

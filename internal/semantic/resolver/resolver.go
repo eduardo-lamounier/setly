@@ -418,7 +418,7 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 			err = e
 		}
 
-		r.defineVar(stmt.Var.Lexeme)
+		r.definePatternVars(stmt.Pat)
 
 		r.beginScope()
 		defer r.endScope()

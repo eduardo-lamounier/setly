@@ -63,7 +63,7 @@ type WhileStmt struct {
 type ForNumStmt struct {
 	stmt
 
-	Var   Token
+	Pat   Pattern
 	Start Expr
 	Limit Expr
 	Step  Expr
@@ -208,7 +208,7 @@ func NewContinueStmt(loc Location) ContinueStmt {
 }
 
 func NewForNumStmt(
-	varName Token,
+	pat Pattern,
 	start Expr,
 	limit Expr,
 	step Expr,
@@ -218,7 +218,7 @@ func NewForNumStmt(
 	return ForNumStmt{
 		stmt: newStmt(loc),
 
-		Var:   varName,
+		Pat:   pat,
 		Start: start,
 		Limit: limit,
 		Step:  step,

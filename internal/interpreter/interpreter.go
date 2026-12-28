@@ -637,7 +637,7 @@ func (i *interpreter) execute(
 			return err, nil
 		}
 
-		i.Environment.Define(stmt.Var.Lexeme, types.Number{}, start)
+		i.definePatternVars(stmt.Pat, types.Number{}, start)
 
 		limit, _, err := i.evaluate(stmt.Limit)
 		if err != nil {
@@ -651,24 +651,18 @@ func (i *interpreter) execute(
 
 		isUpperLimit := limit.(runtime.Number) > start.(runtime.Number)
 
-		getControlVar := func() runtime.Number {
-			v, _ := i.Environment.Access(stmt.Var.Lexeme)
-			return v.(runtime.Number)
-		}
+		v := start.(runtime.Number)
 
 		// non-inclusive
 		stop := func() bool {
-			controlVar := getControlVar()
 			if isUpperLimit {
-				return controlVar >= limit.(runtime.Number)
+				return v >= limit.(runtime.Number)
 			} else {
-				return controlVar <= limit.(runtime.Number)
+				return v <= limit.(runtime.Number)
 			}
 		}
 
 		for !stop() {
-			controlVar := getControlVar()
-
 			err, compl := i.executeBlock(
 				stmt.Block, runtime.NewEnvironment(i.Environment),
 			)
@@ -684,11 +678,8 @@ func (i *interpreter) execute(
 				return nil, compl
 			}
 
-			i.Environment.Assign(
-				stmt.Var.Lexeme,
-				types.Number{},
-				controlVar+step.(runtime.Number),
-			)
+			v += step.(runtime.Number)
+			i.assignPatternVarsTo(stmt.Pat, types.Number{}, v)
 		}
 	case syntax.ForListStmt:
 		prev := i.Environment

@@ -294,7 +294,7 @@ func (c *checker) checkForNumStmt(
 		reportInvalidValueType("step", stepType, stmt.Step.Location())
 	}
 
-	c.Context.defineVar(stmt.Var.Lexeme, types.Number{})
+	c.Context.definePatternVars(stmt.Pat, types.Number{})
 
 	e = c.checkBlock(stmt.Block, ret, newContext(c.Context))
 	if err == nil {
