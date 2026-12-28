@@ -464,6 +464,30 @@ func (i *interpreter) definePatternVars(
 	}
 }
 
+func (i *interpreter) assignPatternVarsTo(
+	pat syntax.Pattern, typ types.Type, value runtime.Value,
+) {
+	switch pat := pat.(type) {
+	case syntax.WildPattern:
+	case syntax.IdentPattern:
+		i.Environment.Assign(pat.Name.Lexeme, typ, value)
+	case syntax.TuplePattern:
+		typ := typ.(types.Tuple)
+		if value, ok := value.(runtime.Tuple); ok {
+			for idx, pat := range pat.Pats {
+				i.assignPatternVarsTo(pat, typ.Types[idx], value.Values[idx])
+			}
+
+			return
+		}
+
+		panic("Cannot assign variable(s) from pattern tuple" +
+			" to value that isn't a tuple value.")
+	default:
+		panic("Not implemented pattern kind to assign variable(s) to value.")
+	}
+}
+
 func (i *interpreter) assignExprTo(
 	expr syntax.Expr, typ types.Type, value runtime.Value,
 ) (*runtime.Error, completion) {
