@@ -73,9 +73,10 @@ type ForNumStmt struct {
 type ForListStmt struct {
 	stmt
 
-	Var   Token
-	List  Expr
-	Block []Stmt
+	IndexPat Pattern
+	ValuePat Pattern
+	List     Expr
+	Block    []Stmt
 }
 
 type ReturnStmt struct {
@@ -227,7 +228,8 @@ func NewForNumStmt(
 }
 
 func NewForListStmt(
-	varName Token,
+	indexPat Pattern,
+	valuePat Pattern,
 	list Expr,
 	block []Stmt,
 	loc Location,
@@ -235,7 +237,7 @@ func NewForListStmt(
 	return ForListStmt{
 		stmt: newStmt(loc),
 
-		Var:   varName,
+		IndexPat: indexPat, ValuePat: valuePat,
 		List:  list,
 		Block: block,
 	}

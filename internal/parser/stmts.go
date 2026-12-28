@@ -136,7 +136,7 @@ func (p *parser) whileStmt() (stmt syntax.Stmt, err *parsingError) {
 // forStmt ::= forNumStmt | forListStmt .
 //
 // forNumStmt ::= "for" pattern "=" expr "," expr [ "," expr ] blockStmt .
-// forListStmt ::= "for" IDENT "in" expr blockStmt .
+// forListStmt ::= "for" pattern "," pattern "in" expr blockStmt .
 func (p *parser) forStmt() (stmt syntax.Stmt, err *parsingError) {
 	loc := p.prev().Location()
 
@@ -148,9 +148,20 @@ func (p *parser) forStmt() (stmt syntax.Stmt, err *parsingError) {
 		return
 	}
 
-	varName := p.prev()
+	if p.match(syntax.TokenComma) {
+		idxPat := pat
 
-	if p.match(syntax.TokenIn) {
+		var valuePat syntax.Pattern
+		valuePat, err = p.pattern()
+		if err != nil {
+			return
+		}
+
+		if p.expect(syntax.TokenIn) == nil {
+			err = &parsingError{}
+			return
+		}
+
 		var list syntax.Expr
 		list, err = p.expr()
 		if err != nil {
@@ -168,7 +179,7 @@ func (p *parser) forStmt() (stmt syntax.Stmt, err *parsingError) {
 			return
 		}
 
-		stmt = syntax.NewForListStmt(varName, list, block, loc)
+		stmt = syntax.NewForListStmt(idxPat, valuePat, list, block, loc)
 		return
 	}
 

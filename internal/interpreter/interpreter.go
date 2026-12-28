@@ -700,15 +700,23 @@ func (i *interpreter) execute(
 
 		first, _, _ := list.Get(0)
 
-		i.Environment.Define(
-			stmt.Var.Lexeme,
+		i.definePatternVars(
+			stmt.IndexPat,
+			types.Number{},
+			runtime.Number(0),
+		)
+
+		i.definePatternVars(
+			stmt.ValuePat,
 			i.typeFromValue(first),
 			first, // Could be anything, since it's overwritten anyway
 		)
 
 		for idx := 0; idx < list.Len(); idx++ {
 			v, t, _ := list.Get(idx)
-			i.Environment.Assign(stmt.Var.Lexeme, t, v)
+
+			i.assignPatternVarsTo(stmt.ValuePat, t, v)
+			i.assignPatternVarsTo(stmt.IndexPat, types.Number{}, runtime.Number(idx))
 
 			err, compl := i.executeBlock(
 				stmt.Block, runtime.NewEnvironment(i.Environment),

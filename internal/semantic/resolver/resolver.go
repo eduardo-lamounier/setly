@@ -439,7 +439,8 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 
 		err = r.resolveExpr(stmt.List)
 
-		r.defineVar(stmt.Var.Lexeme)
+		r.definePatternVars(stmt.IndexPat)
+		r.definePatternVars(stmt.ValuePat)
 
 		r.beginScope()
 		defer r.endScope()

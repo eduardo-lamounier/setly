@@ -321,9 +321,11 @@ func (c *checker) checkForListStmt(
 			stmt.List.Location(),
 		)
 		err = &typeError{}
+	} else {
+		c.Context.definePatternVars(stmt.ValuePat, list.(types.List).ElementType)
 	}
 
-	c.Context.defineVar(stmt.Var.Lexeme, list.(types.List).ElementType)
+	c.Context.definePatternVars(stmt.IndexPat, types.Number{})
 
 	e := c.checkBlock(stmt.Block, ret, newContext(c.Context))
 	if err == nil {
