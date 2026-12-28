@@ -171,7 +171,13 @@ func (i *interpreter) call(
 	case runtime.Func:
 		return i.callFunc(line, callable, arguments)
 	case runtime.NativeFunc:
-		return callable.Call(line, arguments)
+		typs := make([]types.Type, len(arguments))
+
+		for idx, argument := range arguments {
+			typs[idx] = i.typeFromValue(argument)
+		}
+
+		return callable.Call(line, arguments, typs)
 	default:
 		panic("Not implemented callable value kind to call.")
 	}

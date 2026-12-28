@@ -49,7 +49,9 @@ type NativeFunc struct {
 	parameterNames []string
 	returnType     types.Type
 
-	Call func(line int, arguments []Value) (Value, types.Type, *Error)
+	Call func(
+		line int, args []Value, argTypes []types.Type,
+	) (Value, types.Type, *Error)
 }
 
 type Tuple struct {
@@ -74,8 +76,10 @@ var (
 		[]string{"s"},
 		types.NativePrint.ReturnType,
 
-		func(line int, arguments []Value) (Value, types.Type, *Error) {
-			fmt.Println(arguments[0].Stringify())
+		func(
+			_ int, args []Value, _ []types.Type,
+		) (Value, types.Type, *Error) {
+			fmt.Println(args[0].Stringify())
 			return nil, nil, nil
 		},
 	}
@@ -86,8 +90,10 @@ var (
 		[]string{"s"},
 		types.NativePrint.ReturnType,
 
-		func(line int, arguments []Value) (Value, types.Type, *Error) {
-			s := arguments[0].(String)
+		func(
+			line int, args []Value, _ []types.Type,
+		) (Value, types.Type, *Error) {
+			s := args[0].(String)
 			var n Number
 
 			f, err := strconv.ParseFloat(string(s), 64)
@@ -111,8 +117,10 @@ var (
 		[]string{"n"},
 		types.NativeToStr.ReturnType,
 
-		func(line int, arguments []Value) (Value, types.Type, *Error) {
-			s := String(arguments[0].String())
+		func(
+			_ int, args []Value, _ []types.Type,
+		) (Value, types.Type, *Error) {
+			s := String(args[0].String())
 
 			return s, types.String{}, nil
 		},
@@ -124,7 +132,9 @@ var (
 		[]string{},
 		types.NativeInput.ReturnType,
 
-		func(line int, arguments []Value) (Value, types.Type, *Error) {
+		func(
+			line int, _ []Value, _ []types.Type,
+		) (Value, types.Type, *Error) {
 			s := String("")
 			if stdScanner.Scan() {
 				s = String(stdScanner.Text())
@@ -137,7 +147,7 @@ var (
 				}
 			}
 
-			return s, nil, nil
+			return s, types.String{}, nil
 		},
 	}
 	NativeLen = NativeFunc{
@@ -147,8 +157,10 @@ var (
 		[]string{},
 		types.NativeLen.ReturnType,
 
-		func(line int, arguments []Value) (Value, types.Type, *Error) {
-			return Number(arguments[0].(List).Len()), types.Number{}, nil
+		func(
+			_ int, args []Value, _ []types.Type,
+		) (Value, types.Type, *Error) {
+			return Number(args[0].(List).Len()), types.Number{}, nil
 		},
 	}
 )
