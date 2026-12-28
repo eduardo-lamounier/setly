@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Learn Setly through short explanations and annotated code examples.">
+  <title>Lists — The Setly Book</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="page">
+    <header>
+      <p class="eyebrow">The Setly Book</p>
+      <h1><a href="index.html">Setly</a><span> / Lists</span></h1>
+      <p class="intro">Lists store a variable amount of data.</p>
+    </header>
+    <section class="example">
+      <div class="explanation">
+        <h2>Declaring and defining a list</h2>
+        <p>You write a list literal by putting the values in brackets and separated by commas.</p>
+        <p>You write a list type by putting a type inside brackets. The list can only have elements of this type.</p>
+      </div>
+      <pre><code><span class="keyword">let</span> nums: [<span class="type">number</span>] = [<span class="literal">10</span>, <span class="literal">20</span>, <span class="literal">30</span>]</code></pre>
+    </section>
+    <section class="example">
+      <div class="explanation">
+        <h2>Inferring a list</h2>
+        <p>A list can only have its type infered when there is at least some element.</p>
+      </div>  
+      <pre><code><span class="keyword">let</span> x = [<span class="literal">3.14</span>, <span class="string">"pi"</span>] <span class="comment">@ x is [number | string]</span>
+
+<span class="keyword">let</span> y = [] :: [<span class="type">bool</span>]
+<span class="comment">@ We could also do:</span>
+<span class="keyword">let</span> y: [<span class="type">bool</span>] = []
+      </code></pre>
+    </section>
+    <section class="example">
+      <div class="explanation">
+        <h2>Indexing a list</h2>
+        <p>You can use brackets to get some value inside a list.</p>
+        <p>You put the value's index inside brackets. The list starts at index 0.</p>
+      </div>
+      <pre><code><span class="keyword">let</span> l = [<span class="literal">1</span>, <span class="literal">2</span>]
+
+<span class="keyword">print</span>(<span class="string">"first element: "</span>+<span class="keyword">tostr</span>(l[<span class="literal">0</span>]))
+<span class="keyword">print</span>(<span class="string">"second element: "</span>+<span class="keyword">tostr</span>(l[<span class="literal">1</span>]))</code></pre>
+    </section>
+    <section class="example">
+      <div class="explanation">
+        <h2>Iterating a list</h2>
+        <p>You can use a for loop to go through the list.</p>
+        <p>The first value holds the index of the current element. The second its value.</p>
+        <p>You could also ignore any value using <code>_</code> as the variable name.</p>
+      </div>
+      <pre><code><span class="keyword">let</span> l = [<span class="string">"a"</span>, <span class="string">"b"</span>, <span class="string">"c"</span>]
+
+<span class="keyword">for</span> i, v <span class="keyword">in</span> l {
+  <span class="keyword">print</span>(<span class="keyword">tostr</span>(i)+<span class="string">": "</span>+v)
+}
+
+<span class="comment">@ this prints:</span>
+<span class="comment">@ 0: a</span>
+<span class="comment">@ 1: b</span>
+<span class="comment">@ 2: c</span></code></pre>
+    </section>
+    <nav class="chapter-nav" aria-label="Chapter navigation">
+      <a href="tuples.html">← Tuples</a>
+      <a></a>
+    </nav>
+    <footer>
+      <p>By Eduardo Lamounier.</p>
+    </footer>
+  </main>
+</body>
+</html>
