@@ -34,6 +34,13 @@ func (c *checker) inferExpr(
 	case syntax.TypeAssertExpr:
 		typ = c.elaborateType(expr.Type)
 
+		switch valueExpr := expr.Value.(type) {
+		case syntax.ListExpr:
+			if types.IsList(typ) && len(valueExpr.Exprs) == 0 {
+				return
+			}
+		}
+
 		var got types.Type
 		got, err = c.inferExpr(expr.Value, true)
 		if err != nil {
@@ -424,9 +431,16 @@ func (c *checker) inferListExpr(
 		}
 	}
 
-	if len(typs) == 1 {
+	switch len(typs) {
+	case 0:
+		c.reportErrorAt(
+			"Cannot infer type from empty list literal.",
+			expr.Location(),
+		)
+		err = &typeError{}
+	case 1:
 		typ = types.NewList(typs[0])
-	} else {
+	default:
 		typ = types.NewList(types.NewUnion(typs...))
 	}
 

@@ -154,7 +154,12 @@ func (c *checker) checkLetStmt(stmt syntax.LetStmt) (err *typeError) {
 		return
 	}
 
-	err = c.checkExpr(stmt.Initializer, typ, "variable declaration")
+	if typ != nil {
+		err = c.checkExpr(stmt.Initializer, typ, "variable declaration")
+	} else {
+		typ, err = c.inferExpr(stmt.Initializer, true)
+	}
+
 	return
 }
 

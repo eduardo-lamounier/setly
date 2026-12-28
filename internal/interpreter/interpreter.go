@@ -82,11 +82,14 @@ func (i interpreter) typeFromValue(value runtime.Value) types.Type {
 			}
 		}
 
-		if len(typs) == 1 {
+		switch len(typs) {
+		case 0:
+			panic("Tried evaluating empty list literal.")
+		case 1:
 			return types.NewList(typs[0])
+		default:
+			return types.NewList(types.NewUnion(typs...))
 		}
-
-		return types.NewList(types.NewUnion(typs...))
 	}
 
 	panic("Invalid runtime value to get a supported type.")
@@ -321,12 +324,22 @@ func (i *interpreter) evaluate(
 
 		return i.call(expr.Line(), callee.(runtime.Callable), arguments)
 	case syntax.TypeAssertExpr:
+		typ := i.ElaboratedTypes[expr.Type.ID()]
+
+		switch valueExpr := expr.Value.(type) {
+		case syntax.ListExpr:
+			if len(valueExpr.Exprs) == 0 {
+				return runtime.List{
+					Values: []runtime.Value{},
+					Types:  []types.Type{},
+				}, typ, nil
+			}
+		}
+
 		value, got, err := i.evaluate(expr.Value)
 		if err != nil {
 			return nil, nil, err
 		}
-
-		typ := i.ElaboratedTypes[expr.Type.ID()]
 
 		if t, ok := typ.(types.Named); ok {
 			typ = t.BaseType()
