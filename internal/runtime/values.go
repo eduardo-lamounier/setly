@@ -143,9 +143,9 @@ var (
 	NativeLen = NativeFunc{
 		"len",
 		1,
-		types.NativeInput.ParamsType,
+		types.NativeLen.ParamsType,
 		[]string{},
-		types.NativeInput.ReturnType,
+		types.NativeLen.ReturnType,
 
 		func(line int, arguments []Value) (Value, types.Type, *Error) {
 			return Number(arguments[0].(List).Len()), types.Number{}, nil
