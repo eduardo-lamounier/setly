@@ -84,7 +84,7 @@ func (i interpreter) typeFromValue(value runtime.Value) types.Type {
 
 		switch len(typs) {
 		case 0:
-			panic("Tried evaluating empty list literal.")
+			return types.NewList(types.Never{})
 		case 1:
 			return types.NewList(typs[0])
 		default:
