@@ -246,7 +246,7 @@ func (t Named) Equals(other Type) bool {
 }
 
 func (t Invalid) Accepts(other Type) bool {
-	return t.Equals(other)
+	return other.Equals(Never{}) || t.Equals(other)
 }
 
 func (t Any) Accepts(other Type) bool {
@@ -254,7 +254,7 @@ func (t Any) Accepts(other Type) bool {
 }
 
 func (t Never) Accepts(other Type) bool {
-	return false
+	return t.Equals(other)
 }
 
 func (t Unknown) Accepts(other Type) bool {
@@ -262,22 +262,26 @@ func (t Unknown) Accepts(other Type) bool {
 }
 
 func (t Number) Accepts(other Type) bool {
-	return t.Equals(other)
+	return other.Equals(Never{}) || t.Equals(other)
 }
 
 func (t String) Accepts(other Type) bool {
-	return t.Equals(other)
+	return other.Equals(Never{}) || t.Equals(other)
 }
 
 func (t Bool) Accepts(other Type) bool {
-	return t.Equals(other)
+	return other.Equals(Never{}) || t.Equals(other)
 }
 
 func (t Nil) Accepts(other Type) bool {
-	return t.Equals(other)
+	return other.Equals(Never{}) || t.Equals(other)
 }
 
 func (t Union) Accepts(other Type) bool {
+	if other.Equals(Never{}) {
+		return true
+	}
+
 	switch other := other.(type) {
 	case Union:
 		for _, typ := range other.Types {
@@ -297,14 +301,18 @@ func (t Union) Accepts(other Type) bool {
 }
 
 func (t Func) Accepts(other Type) bool {
-	return t.Equals(other)
+	return other.Equals(Never{}) || t.Equals(other)
 }
 
 func (t Tuple) Accepts(other Type) bool {
-	return t.Equals(other)
+	return other.Equals(Never{}) || t.Equals(other)
 }
 
 func (t List) Accepts(other Type) bool {
+	if other.Equals(Never{}) {
+		return true
+	}
+
 	switch other := other.(type) {
 	case List:
 		return t.ElementType.Accepts(other.ElementType)
@@ -314,7 +322,7 @@ func (t List) Accepts(other Type) bool {
 }
 
 func (t Named) Accepts(other Type) bool {
-	return t.Equals(other)
+	return other.Equals(Never{}) || t.Equals(other)
 }
 
 func (t Invalid) String() string {
