@@ -100,18 +100,7 @@ func (c *checker) inferExpr(
 
 		switch list := list.(type) {
 		case types.List:
-			var idx types.Type
-			idx, err = c.inferExpr(expr.Idx, true)
-			if err != nil {
-				return
-			}
-
-			if !idx.Equals(types.Number{}) {
-				c.reportListIdxType(idx, expr.Idx.Location())
-				err = &typeError{}
-				return
-			}
-
+			err = c.checkExpr(expr.Idx, types.Number{}, "list indexing")
 			typ = list.ElementType
 		default:
 			c.reportTypeToIndex(list, expr.Idx.Location())

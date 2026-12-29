@@ -213,18 +213,7 @@ func (c *checker) checkAssignStmt(stmt syntax.AssignStmt) (err *typeError) {
 
 		switch t := typ.(type) {
 		case types.List:
-			var idx types.Type
-			idx, err = c.inferExpr(expr.Idx, true)
-			if err != nil {
-				return
-			}
-
-			if !idx.Equals(types.Number{}) {
-				c.reportListIdxType(idx, expr.Idx.Location())
-				err = &typeError{}
-				return
-			}
-
+			err = c.checkExpr(expr.Idx, types.Number{}, "list indexing")
 			typ = t.ElementType
 		default:
 			c.reportTypeToIndex(typ, expr.Idx.Location())
