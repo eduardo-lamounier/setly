@@ -69,19 +69,21 @@ var NativeTypes = map[string]Type{
 // NOTE: These should also be defined in internal/runtime:
 
 var (
-	NativePrint = NewFunc([]Type{Any{}}, nil)
-	NativeToNum = NewFunc([]Type{String{}}, Number{})
-	NativeToStr = NewFunc([]Type{Number{}}, String{})
-	NativeInput = NewFunc([]Type{}, String{})
-	NativeLen   = NewFunc([]Type{NewList(Any{})}, Number{})
+	NativePrint  = NewFunc([]Type{Any{}}, nil)
+	NativeToNum  = NewFunc([]Type{String{}}, Number{})
+	NativeToStr  = NewFunc([]Type{Number{}}, String{})
+	NativeInput  = NewFunc([]Type{}, String{})
+	NativeLen    = NewFunc([]Type{NewList(Any{})}, Number{})
+	NativeAppend = NewFunc([]Type{NewList(Any{}), Any{}}, NewList(Any{}))
 )
 
 var NativeFunctions = map[string]Func{
-	"print": NativePrint,
-	"tonum": NativeToNum,
-	"tostr": NativeToStr,
-	"input": NativeInput,
-	"len":   NativeLen,
+	"print":  NativePrint,
+	"tonum":  NativeToNum,
+	"tostr":  NativeToStr,
+	"input":  NativeInput,
+	"len":    NativeLen,
+	"append": NativeAppend,
 }
 
 func (t Invalid) aType() {}

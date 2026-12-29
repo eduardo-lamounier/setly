@@ -163,6 +163,38 @@ var (
 			return Number(args[0].(List).Len()), types.Number{}, nil
 		},
 	}
+	NativeAppend = NativeFunc{
+		"append",
+		2,
+		types.NativeAppend.ParamsType,
+		[]string{"l", "v"},
+		types.NativeAppend.ReturnType,
+
+		func(
+			line int, args []Value, argTypes []types.Type,
+		) (Value, types.Type, *Error) {
+			l := args[0].(List)
+			v := args[1]
+
+			lty := argTypes[0].(types.List)
+			vty := argTypes[1]
+
+			if !lty.ElementType.Equals(vty) {
+				return nil, nil, &Error{
+					Line: line,
+					Message: fmt.Sprintf(
+						"Tried using value of type %s as %s when appending to list.",
+						vty, lty.ElementType,
+					),
+				}
+			}
+
+			l.Values = append(l.Values, v)
+			l.Types = append(l.Types, vty)
+
+			return l, lty, nil
+		},
+	}
 )
 
 var NativeFunctions = map[string]struct {
@@ -188,6 +220,10 @@ var NativeFunctions = map[string]struct {
 	"len": {
 		Value: NativeLen,
 		Type:  types.NativeLen,
+	},
+	"append": {
+		Value: NativeAppend,
+		Type:  types.NativeAppend,
 	},
 }
 
