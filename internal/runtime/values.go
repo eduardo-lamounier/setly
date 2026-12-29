@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -195,6 +196,36 @@ var (
 			return l, lty, nil
 		},
 	}
+	NativeRemove = NativeFunc{
+		"remove",
+		2,
+		types.NativeRemove.ParamsType,
+		[]string{"l", "i"},
+		types.NativeRemove.ReturnType,
+
+		func(
+			line int, args []Value, argTypes []types.Type,
+		) (Value, types.Type, *Error) {
+			l := args[0].(List)
+			v := args[1].(Number)
+
+			var list List
+			list.Values = make([]Value, len(l.Values))
+			list.Types = make([]types.Type, len(l.Types))
+
+			copy(list.Values, l.Values)
+			copy(list.Types, l.Types)
+
+			lty := argTypes[0].(types.List)
+
+			idx := int(v)
+
+			list.Values = slices.Delete(list.Values, idx, idx+1)
+			list.Types = slices.Delete(list.Types, idx, idx+1)
+
+			return list, lty, nil
+		},
+	}
 )
 
 var NativeFunctions = map[string]struct {
@@ -224,6 +255,10 @@ var NativeFunctions = map[string]struct {
 	"append": {
 		Value: NativeAppend,
 		Type:  types.NativeAppend,
+	},
+	"remove": {
+		Value: NativeRemove,
+		Type:  types.NativeRemove,
 	},
 }
 

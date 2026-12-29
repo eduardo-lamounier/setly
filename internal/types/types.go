@@ -75,6 +75,7 @@ var (
 	NativeInput  = NewFunc([]Type{}, String{})
 	NativeLen    = NewFunc([]Type{NewList(Any{})}, Number{})
 	NativeAppend = NewFunc([]Type{NewList(Any{}), Any{}}, NewList(Any{}))
+	NativeRemove = NewFunc([]Type{NewList(Any{}), Number{}}, NewList(Any{}))
 )
 
 var NativeFunctions = map[string]Func{
@@ -84,6 +85,7 @@ var NativeFunctions = map[string]Func{
 	"input":  NativeInput,
 	"len":    NativeLen,
 	"append": NativeAppend,
+	"remove": NativeRemove,
 }
 
 func (t Invalid) aType() {}
