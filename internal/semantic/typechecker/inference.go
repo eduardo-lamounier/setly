@@ -103,7 +103,7 @@ func (c *checker) inferExpr(
 			err = c.checkExpr(expr.Idx, types.Number{}, "list indexing")
 			typ = list.ElementType
 		default:
-			c.reportTypeToIndex(list, expr.Idx.Location())
+			c.reportTypeToIndex(list, expr.List.Location())
 			err = &typeError{}
 		}
 	default:
