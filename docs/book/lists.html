@@ -70,6 +70,27 @@
 <span class="comment">@ 1: b</span>
 <span class="comment">@ 2: c</span></code></pre>
     </section>
+    <section class="example">
+      <div class="explanation">
+        <h2>Adding and removing elements</h2>
+        <p>You can use the builtin <code>append()</code> and <code>remove()</code> functions.</p>
+        <p><code>append()</code> receives a list and some other value. It returns a copy of the list with this value at the end.</p>
+        <p><code>remove()</code> receives a list and an index. It returns a copy of the list without the element on that list.</p>
+      </div>
+      <pre><code><span class="keyword">let</span> l = [<span class="literal">10</span>, <span class="literal">20</span>, <span class="literal">30</span>]
+
+l = <span class="keyword">append</span>(l, <span class="literal">40</span>) :: [<span class="type">number</span>] <span class="comment">@ [10, 20, 30, 40]</span>
+l = <span class="keyword">remove</span>(l, <span class="literal">0</span>) :: [<span class="type">number</span>] <span class="comment">@ [20, 30, 40]</span>
+</code></pre>
+    <div class="explanation">
+      <p>Notice you need to assert the return to a list of numbers, and this is because <code>append()</code> and <code>remove()</code> return <code>[any]</code> so they can work on any type of lists.</p>
+      <p>This also means the code above is "valid", though will result in an error at runtime, shown below.</p>
+    </div>
+    <pre><code>l = <span class="keyword">append</span>(l, <span class="string">&quot;abc&quot;</span>) :: [<span class="type">number</span>]</code></pre>
+    <div class="explanation"></div>
+    <pre><code>setly: Tried using value of type string as number when appending to list. [line 6]
+exit status 1</code></pre>
+    </section>
     <nav class="chapter-nav" aria-label="Chapter navigation">
       <a href="tuples.html">← Tuples</a>
       <a></a>
