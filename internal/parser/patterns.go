@@ -74,7 +74,7 @@ func (p *parser) pattern() (pat syntax.Pattern, err *parsingError) {
 	default:
 		p.reportError(
 			fmt.Sprintf(
-				"Expected variable name or tuple unpacking, got %s.", p.peek().Lexeme,
+				"Expected variable name or tuple unpacking, got '%s'.", p.peek().Lexeme,
 			),
 		)
 		err = &parsingError{}

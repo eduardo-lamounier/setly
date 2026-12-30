@@ -305,20 +305,31 @@ func (t Func) Accepts(other Type) bool {
 }
 
 func (t Tuple) Accepts(other Type) bool {
-	return other.Equals(Never{}) || t.Equals(other)
+	if other.Equals(Never{}) {
+		return true
+	}
+
+	switch other := other.(type) {
+	case Tuple:
+		return slices.EqualFunc(t.Types, other.Types, func(a Type, b Type) bool {
+			return a.Accepts(b)
+		})
+	default:
+		return false
+	}
 }
 
 func (t List) Accepts(other Type) bool {
 	if other.Equals(Never{}) {
 		return true
 	}
-
+  
 	switch other := other.(type) {
 	case List:
 		return t.ElementType.Accepts(other.ElementType)
-	default:
-		return false
-	}
+  default:
+    return false
+  }
 }
 
 func (t Named) Accepts(other Type) bool {
