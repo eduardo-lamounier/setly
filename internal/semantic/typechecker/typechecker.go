@@ -61,6 +61,14 @@ func (c *checker) reportTypeToIndex(
 	)
 }
 
+func (c *checker) reportTypeToSlice(
+	typ types.Type, loc syntax.Location,
+) {
+	c.reportErrorAt(
+		fmt.Sprintf("Cannot slice value of type %s.", typ), loc,
+	)
+}
+
 type typeError struct{}
 
 // Converts a [syntax.TypeExpr] type representation to a [types.Type] type

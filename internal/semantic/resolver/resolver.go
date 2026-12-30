@@ -221,6 +221,22 @@ func (r *resolver) resolveExpr(expr syntax.Expr) (err *resolvingError) {
 		if err == nil {
 			err = e
 		}
+	case syntax.ListSliceExpr:
+		err = r.resolveExpr(expr.List)
+
+		if expr.Left != nil {
+			e := r.resolveExpr(expr.Left)
+			if err == nil {
+				err = e
+			}
+		}
+
+		if expr.Right != nil {
+			e := r.resolveExpr(expr.Right)
+			if err == nil {
+				err = e
+			}
+		}
 	default:
 		panic("Not implemented expression kind to resolve.")
 	}

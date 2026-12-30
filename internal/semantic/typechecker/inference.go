@@ -106,6 +106,34 @@ func (c *checker) inferExpr(
 			c.reportTypeToIndex(list, expr.List.Location())
 			err = &typeError{}
 		}
+	case syntax.ListSliceExpr:
+		var list types.Type
+		list, err = c.inferExpr(expr.List, true)
+		if err != nil {
+			return
+		}
+
+		if t, ok := list.(types.Named); ok {
+			list = t.BaseType()
+		}
+
+		switch list := list.(type) {
+		case types.List:
+			if expr.Left != nil {
+				err = c.checkExpr(expr.Left, types.Number{}, "list slicing")
+			}
+
+			if expr.Right != nil {
+				e := c.checkExpr(expr.Right, types.Number{}, "list slicing")
+				if err == nil {
+					err = e
+				}
+			}
+
+			typ = list
+		default:
+			c.reportTypeToSlice(list, expr.List.Location())
+		}
 	default:
 		panic("Not implemented expression kind to type check.")
 	}
