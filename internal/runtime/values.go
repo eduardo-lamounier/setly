@@ -477,6 +477,32 @@ func (l List) Repeated(times int) List {
 	return res
 }
 
+func (l List) Slice(left int, right int) (List, error) {
+	if left < 0 || left > l.Len() {
+		return List{}, errors.New(l.idxOutOfBounds(left))
+	}
+
+	// non-inclusive
+	if right < 0 || right > l.Len() {
+		return List{}, errors.New(l.idxOutOfBounds(right))
+	}
+
+	res := List{
+		Values: []Value{},
+		Types:  []types.Type{},
+	}
+
+	if left < right {
+		res.Values = make([]Value, right-left)
+		res.Types = make([]types.Type, right-left)
+
+		copy(res.Values, l.Values[left:right])
+		copy(res.Types, l.Types[left:right])
+	}
+
+	return res, nil
+}
+
 func typeExprToString(typeExpr syntax.TypeExpr) string {
 	switch typeExpr := typeExpr.(type) {
 	case syntax.UnionTypeExpr:

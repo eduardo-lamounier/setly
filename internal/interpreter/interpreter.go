@@ -441,6 +441,41 @@ func (i *interpreter) evaluate(
 		}
 
 		return value, typ, nil
+	case syntax.ListSliceExpr:
+		list, _, err := i.evaluate(expr.List)
+		if err != nil {
+			return nil, nil, err
+		}
+
+		var left runtime.Value = runtime.Number(0)
+		var right runtime.Value = runtime.Number(list.(runtime.List).Len())
+
+		if expr.Left != nil {
+			left, _, err = i.evaluate(expr.Left)
+			if err != nil {
+				return nil, nil, err
+			}
+		}
+
+		if expr.Right != nil {
+			right, _, err = i.evaluate(expr.Right)
+			if err != nil {
+				return nil, nil, err
+			}
+		}
+
+		l := int(left.(runtime.Number))
+		r := int(right.(runtime.Number))
+
+		value, e := list.(runtime.List).Slice(l, r)
+		if e != nil {
+			return nil, nil, &runtime.Error{
+				Line:    expr.Line(),
+				Message: e.Error(),
+			}
+		}
+
+		return value, i.typeFromValue(value), nil
 	default:
 		panic("Not implemented expr kind to evaluate.")
 	}
