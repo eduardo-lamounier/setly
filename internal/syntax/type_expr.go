@@ -49,6 +49,12 @@ type TupleTypeExpr struct {
 	Types []TypeExpr
 }
 
+type ListTypeExpr struct {
+	typeExpr
+
+	ElementType TypeExpr
+}
+
 func newTypeExprID() TypeExprID {
 	currNodeID++
 	return TypeExprID(currNodeID)
@@ -115,5 +121,13 @@ func NewTupleTypeExpr(types []TypeExpr, loc Location) TupleTypeExpr {
 		typeExpr: newTypeExpr(loc),
 
 		Types: types,
+	}
+}
+
+func NewListTypeExpr(elem TypeExpr, loc Location) ListTypeExpr {
+	return ListTypeExpr{
+		typeExpr: newTypeExpr(loc),
+
+		ElementType: elem,
 	}
 }

@@ -51,6 +51,24 @@ func (c *checker) reportNoField(
 	)
 }
 
+func (c *checker) reportTypeToIndex(
+	typ types.Type,
+	loc syntax.Location,
+) {
+	c.reportErrorAt(
+		fmt.Sprintf("Cannot index value of type %s.", typ),
+		loc,
+	)
+}
+
+func (c *checker) reportTypeToSlice(
+	typ types.Type, loc syntax.Location,
+) {
+	c.reportErrorAt(
+		fmt.Sprintf("Cannot slice value of type %s.", typ), loc,
+	)
+}
+
 type typeError struct{}
 
 // Converts a [syntax.TypeExpr] type representation to a [types.Type] type
@@ -121,6 +139,9 @@ func (c *checker) elaborateType(typeExpr syntax.TypeExpr) (typ types.Type) {
 		}
 
 		typ = types.NewTuple(tupleTypes...)
+	case syntax.ListTypeExpr:
+		elem := c.elaborateType(typeExpr.ElementType)
+		typ = types.NewList(elem)
 	default:
 		panic("Not implemented type expression kind to elaborate.")
 	}

@@ -2,6 +2,7 @@ package typechecker
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/eduardo-lamounier/setly/internal/syntax"
@@ -32,6 +33,13 @@ func (c *checker) inferExpr(
 		typ, err = c.inferFuncExpr(expr)
 	case syntax.TypeAssertExpr:
 		typ = c.elaborateType(expr.Type)
+
+		switch valueExpr := expr.Value.(type) {
+		case syntax.ListExpr:
+			if types.IsList(typ) && len(valueExpr.Exprs) == 0 {
+				return
+			}
+		}
 
 		var got types.Type
 		got, err = c.inferExpr(expr.Value, true)
@@ -77,6 +85,55 @@ func (c *checker) inferExpr(
 		typ, err = c.inferTupleExpr(expr)
 	case syntax.TupleIdxExpr:
 		typ, err = c.inferTupleIdxExpr(expr)
+	case syntax.ListExpr:
+		typ, err = c.inferListExpr(expr)
+	case syntax.ListIdxExpr:
+		var list types.Type
+		list, err = c.inferExpr(expr.List, true)
+		if err != nil {
+			return
+		}
+
+		if t, ok := list.(types.Named); ok {
+			list = t.BaseType()
+		}
+
+		switch list := list.(type) {
+		case types.List:
+			err = c.checkExpr(expr.Idx, types.Number{}, "list indexing")
+			typ = list.ElementType
+		default:
+			c.reportTypeToIndex(list, expr.List.Location())
+			err = &typeError{}
+		}
+	case syntax.ListSliceExpr:
+		var list types.Type
+		list, err = c.inferExpr(expr.List, true)
+		if err != nil {
+			return
+		}
+
+		if t, ok := list.(types.Named); ok {
+			list = t.BaseType()
+		}
+
+		switch list := list.(type) {
+		case types.List:
+			if expr.Left != nil {
+				err = c.checkExpr(expr.Left, types.Number{}, "list slicing")
+			}
+
+			if expr.Right != nil {
+				e := c.checkExpr(expr.Right, types.Number{}, "list slicing")
+				if err == nil {
+					err = e
+				}
+			}
+
+			typ = list
+		default:
+			c.reportTypeToSlice(list, expr.List.Location())
+		}
 	default:
 		panic("Not implemented expression kind to type check.")
 	}
@@ -129,7 +186,6 @@ func (c *checker) inferBinaryExpr(
 		}
 	case syntax.TokenPlus,
 		syntax.TokenMinus,
-		syntax.TokenStar,
 		syntax.TokenSlash:
 
 		if !l.Equals(types.Number{}) && !l.Equals(types.String{}) {
@@ -140,6 +196,24 @@ func (c *checker) inferBinaryExpr(
 		if !l.Equals(r) {
 			mismatch()
 			return
+		}
+	case syntax.TokenStar:
+		if types.IsList(l) {
+			if !r.Equals(types.Number{}) {
+				mismatch()
+				return
+			}
+
+			return
+		}
+
+		if !l.Equals(types.Number{}) && !l.Equals(types.String{}) {
+			undefOpForType()
+			return
+		}
+
+		if !l.Equals(r) {
+			mismatch()
 		}
 	case syntax.TokenEqualEqual,
 		syntax.TokenTildeEqual:
@@ -348,6 +422,43 @@ func (c *checker) inferTupleIdxExpr(
 		c.reportNoField(tuple, expr.Idx)
 		err = &typeError{}
 		return
+	}
+
+	return
+}
+
+func (c *checker) inferListExpr(
+	expr syntax.ListExpr,
+) (typ types.Type, err *typeError) {
+	typs := []types.Type{}
+
+	for _, listExpr := range expr.Exprs {
+		var listType types.Type
+		listType, err = c.inferExpr(listExpr, true)
+		if err != nil {
+			return
+		}
+
+		duplicate := slices.ContainsFunc(typs, func(t types.Type) bool {
+			return t.Equals(listType)
+		})
+
+		if !duplicate {
+			typs = append(typs, listType)
+		}
+	}
+
+	switch len(typs) {
+	case 0:
+		c.reportErrorAt(
+			"Cannot infer type from empty list literal.",
+			expr.Location(),
+		)
+		err = &typeError{}
+	case 1:
+		typ = types.NewList(typs[0])
+	default:
+		typ = types.NewList(types.NewUnion(typs...))
 	}
 
 	return

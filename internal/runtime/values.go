@@ -2,8 +2,11 @@ package runtime
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
+	"math"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -47,10 +50,17 @@ type NativeFunc struct {
 	parameterNames []string
 	returnType     types.Type
 
-	Call func(line int, arguments []Value) (Value, types.Type, *Error)
+	Call func(
+		line int, args []Value, argTypes []types.Type,
+	) (Value, types.Type, *Error)
 }
 
 type Tuple struct {
+	Values []Value
+	Types  []types.Type
+}
+
+type List struct {
 	Values []Value
 	Types  []types.Type
 }
@@ -67,8 +77,10 @@ var (
 		[]string{"s"},
 		types.NativePrint.ReturnType,
 
-		func(line int, arguments []Value) (Value, types.Type, *Error) {
-			fmt.Println(arguments[0].Stringify())
+		func(
+			_ int, args []Value, _ []types.Type,
+		) (Value, types.Type, *Error) {
+			fmt.Println(args[0].Stringify())
 			return nil, nil, nil
 		},
 	}
@@ -79,8 +91,10 @@ var (
 		[]string{"s"},
 		types.NativePrint.ReturnType,
 
-		func(line int, arguments []Value) (Value, types.Type, *Error) {
-			s := arguments[0].(String)
+		func(
+			line int, args []Value, _ []types.Type,
+		) (Value, types.Type, *Error) {
+			s := args[0].(String)
 			var n Number
 
 			f, err := strconv.ParseFloat(string(s), 64)
@@ -104,8 +118,10 @@ var (
 		[]string{"n"},
 		types.NativeToStr.ReturnType,
 
-		func(line int, arguments []Value) (Value, types.Type, *Error) {
-			s := String(arguments[0].String())
+		func(
+			_ int, args []Value, _ []types.Type,
+		) (Value, types.Type, *Error) {
+			s := String(args[0].String())
 
 			return s, types.String{}, nil
 		},
@@ -117,7 +133,9 @@ var (
 		[]string{},
 		types.NativeInput.ReturnType,
 
-		func(line int, arguments []Value) (Value, types.Type, *Error) {
+		func(
+			line int, _ []Value, _ []types.Type,
+		) (Value, types.Type, *Error) {
 			s := String("")
 			if stdScanner.Scan() {
 				s = String(stdScanner.Text())
@@ -130,7 +148,82 @@ var (
 				}
 			}
 
-			return s, nil, nil
+			return s, types.String{}, nil
+		},
+	}
+	NativeLen = NativeFunc{
+		"len",
+		1,
+		types.NativeLen.ParamsType,
+		[]string{},
+		types.NativeLen.ReturnType,
+
+		func(
+			_ int, args []Value, _ []types.Type,
+		) (Value, types.Type, *Error) {
+			return Number(args[0].(List).Len()), types.Number{}, nil
+		},
+	}
+	NativeAppend = NativeFunc{
+		"append",
+		2,
+		types.NativeAppend.ParamsType,
+		[]string{"l", "v"},
+		types.NativeAppend.ReturnType,
+
+		func(
+			line int, args []Value, argTypes []types.Type,
+		) (Value, types.Type, *Error) {
+			l := args[0].(List)
+			v := args[1]
+
+			lty := argTypes[0].(types.List)
+			vty := argTypes[1]
+
+			if !lty.ElementType.Equals(vty) {
+				return nil, nil, &Error{
+					Line: line,
+					Message: fmt.Sprintf(
+						"Tried using value of type %s as %s when appending to list.",
+						vty, lty.ElementType,
+					),
+				}
+			}
+
+			l.Values = append(l.Values, v)
+			l.Types = append(l.Types, vty)
+
+			return l, lty, nil
+		},
+	}
+	NativeRemove = NativeFunc{
+		"remove",
+		2,
+		types.NativeRemove.ParamsType,
+		[]string{"l", "i"},
+		types.NativeRemove.ReturnType,
+
+		func(
+			line int, args []Value, argTypes []types.Type,
+		) (Value, types.Type, *Error) {
+			l := args[0].(List)
+			v := args[1].(Number)
+
+			var list List
+			list.Values = make([]Value, len(l.Values))
+			list.Types = make([]types.Type, len(l.Types))
+
+			copy(list.Values, l.Values)
+			copy(list.Types, l.Types)
+
+			lty := argTypes[0].(types.List)
+
+			idx := int(v)
+
+			list.Values = slices.Delete(list.Values, idx, idx+1)
+			list.Types = slices.Delete(list.Types, idx, idx+1)
+
+			return list, lty, nil
 		},
 	}
 )
@@ -155,6 +248,18 @@ var NativeFunctions = map[string]struct {
 		Value: NativeInput,
 		Type:  types.NativeInput,
 	},
+	"len": {
+		Value: NativeLen,
+		Type:  types.NativeLen,
+	},
+	"append": {
+		Value: NativeAppend,
+		Type:  types.NativeAppend,
+	},
+	"remove": {
+		Value: NativeRemove,
+		Type:  types.NativeRemove,
+	},
 }
 
 func (f Func) aCallable()       {}
@@ -167,6 +272,7 @@ func (n Nil) aValue()        {}
 func (f Func) aValue()       {}
 func (f NativeFunc) aValue() {}
 func (t Tuple) aValue()      {}
+func (l List) aValue()       {}
 
 func (n Number) String() string {
 	return n.Stringify()
@@ -228,6 +334,10 @@ func (t Tuple) String() string {
 	return t.Stringify()
 }
 
+func (l List) String() string {
+	return l.Stringify()
+}
+
 func (n Number) Stringify() string {
 	return strings.TrimSuffix(fmt.Sprint(float64(n)), ".0")
 }
@@ -274,6 +384,16 @@ func (t Tuple) Stringify() string {
 	return fmt.Sprintf("(%s)", strings.Join(values, ","))
 }
 
+func (l List) Stringify() string {
+	values := make([]string, len(l.Values))
+
+	for i, v := range l.Values {
+		values[i] = fmt.Sprint(v)
+	}
+
+	return fmt.Sprintf("[%s]", strings.Join(values, ","))
+}
+
 func ValueFromLiteral(literal any) Value {
 	switch value := literal.(type) {
 	case float64:
@@ -291,6 +411,10 @@ func ValueFromLiteral(literal any) Value {
 
 // =============================================================================
 
+func (n Number) IsInt() bool {
+	return math.Trunc(float64(n)) == float64(n)
+}
+
 func (f Func) Arity() int {
 	return len(f.Declaration.Parameters)
 }
@@ -306,6 +430,77 @@ func (t Tuple) Get(idx int) (value Value, typ types.Type) {
 func (t *Tuple) Set(idx int, value Value, typ types.Type) {
 	t.Values[idx] = value
 	t.Types[idx] = typ
+}
+
+func (l List) idxOutOfBounds(idx int) string {
+	return fmt.Sprintf(
+		"Index %d is out of bounds for list with %d elements.",
+		idx, l.Len(),
+	)
+}
+
+func (l List) Get(idx int) (value Value, typ types.Type, err error) {
+	if idx < 0 || idx >= l.Len() {
+		return nil, nil, errors.New(l.idxOutOfBounds(idx))
+	}
+
+	return l.Values[idx], l.Types[idx], nil
+}
+
+func (l *List) Set(idx int, value Value, typ types.Type) (err error) {
+	if idx < 0 || idx >= l.Len() {
+		return errors.New(l.idxOutOfBounds(idx))
+	}
+
+	l.Values[idx] = value
+	l.Types[idx] = typ
+
+	return
+}
+
+func (l List) Len() int {
+	if len(l.Values) != len(l.Types) {
+		panic("The list didn't track some type or value.")
+	}
+
+	return len(l.Values)
+}
+
+func (l List) Repeated(times int) List {
+	var res List
+
+	for range times {
+		res.Values = append(res.Values, l.Values...)
+		res.Types = append(res.Types, l.Types...)
+	}
+
+	return res
+}
+
+func (l List) Slice(left int, right int) (List, error) {
+	if left < 0 || left > l.Len() {
+		return List{}, errors.New(l.idxOutOfBounds(left))
+	}
+
+	// non-inclusive
+	if right < 0 || right > l.Len() {
+		return List{}, errors.New(l.idxOutOfBounds(right))
+	}
+
+	res := List{
+		Values: []Value{},
+		Types:  []types.Type{},
+	}
+
+	if left < right {
+		res.Values = make([]Value, right-left)
+		res.Types = make([]types.Type, right-left)
+
+		copy(res.Values, l.Values[left:right])
+		copy(res.Types, l.Types[left:right])
+	}
+
+	return res, nil
 }
 
 func typeExprToString(typeExpr syntax.TypeExpr) string {

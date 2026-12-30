@@ -207,6 +207,36 @@ func (r *resolver) resolveExpr(expr syntax.Expr) (err *resolvingError) {
 		}
 	case syntax.TupleIdxExpr:
 		err = r.resolveExpr(expr.Tuple)
+	case syntax.ListExpr:
+		for _, listExpr := range expr.Exprs {
+			e := r.resolveExpr(listExpr)
+			if err == nil {
+				err = e
+			}
+		}
+	case syntax.ListIdxExpr:
+		err = r.resolveExpr(expr.List)
+
+		e := r.resolveExpr(expr.Idx)
+		if err == nil {
+			err = e
+		}
+	case syntax.ListSliceExpr:
+		err = r.resolveExpr(expr.List)
+
+		if expr.Left != nil {
+			e := r.resolveExpr(expr.Left)
+			if err == nil {
+				err = e
+			}
+		}
+
+		if expr.Right != nil {
+			e := r.resolveExpr(expr.Right)
+			if err == nil {
+				err = e
+			}
+		}
 	default:
 		panic("Not implemented expression kind to resolve.")
 	}
@@ -282,6 +312,8 @@ func (r *resolver) resolveTypeExpr(
 				err = e
 			}
 		}
+	case syntax.ListTypeExpr:
+		err = r.resolveTypeExpr(typeExpr.ElementType)
 	default:
 		panic("Not implemented type expression kind to resolve.")
 	}
@@ -329,7 +361,10 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 		err = r.resolveExpr(stmt.RValue)
 
 		switch expr := stmt.LValue.(type) {
-		case syntax.VarExpr, syntax.TupleExpr, syntax.TupleIdxExpr:
+		case syntax.VarExpr,
+			syntax.TupleExpr,
+			syntax.TupleIdxExpr,
+			syntax.ListIdxExpr:
 		default:
 			r.reportErrorAt("Invalid assignment target.", expr.Location())
 			err = &resolvingError{}
@@ -399,11 +434,33 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 			err = e
 		}
 
-		r.defineVar(stmt.Var.Lexeme)
+		r.definePatternVars(stmt.Pat)
 
 		r.beginScope()
 		defer r.endScope()
 		e = r.resolveAll(stmt.Block)
+		if err == nil {
+			err = e
+		}
+	case syntax.ForListStmt:
+		wereInsideLoop := r.InsideLoop
+		r.InsideLoop = true
+
+		defer func() {
+			r.InsideLoop = wereInsideLoop
+		}()
+
+		r.beginScope()
+		defer r.endScope()
+
+		err = r.resolveExpr(stmt.List)
+
+		r.definePatternVars(stmt.IndexPat)
+		r.definePatternVars(stmt.ValuePat)
+
+		r.beginScope()
+		defer r.endScope()
+		e := r.resolveAll(stmt.Block)
 		if err == nil {
 			err = e
 		}

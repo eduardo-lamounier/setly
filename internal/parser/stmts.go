@@ -1,6 +1,10 @@
 package parser
 
-import "github.com/eduardo-lamounier/setly/internal/syntax"
+import (
+	"fmt"
+
+	"github.com/eduardo-lamounier/setly/internal/syntax"
+)
 
 // NOTE: ***********************************************************************
 // The notation used to define the grammar rules is documented in
@@ -129,18 +133,70 @@ func (p *parser) whileStmt() (stmt syntax.Stmt, err *parsingError) {
 	return
 }
 
-// forNumStmt ::= "for" IDENT "=" expr "," expr [ "," expr ] blockStmt .
+// forStmt ::= forNumStmt | forListStmt .
+//
+// forNumStmt ::= "for" pattern "=" expr "," expr [ "," expr ] blockStmt .
+// forListStmt ::= "for" pattern "," pattern "in" expr blockStmt .
 func (p *parser) forStmt() (stmt syntax.Stmt, err *parsingError) {
 	loc := p.prev().Location()
 
-	if !p.expectWithMsg(syntax.TokenIdent, "Expected variable name.") {
+	patternFirstToken := p.peek()
+
+	var pat syntax.Pattern
+	pat, err = p.pattern()
+	if err != nil {
+		return
+	}
+
+	if p.match(syntax.TokenComma) {
+		idxPat := pat
+
+		var valuePat syntax.Pattern
+		valuePat, err = p.pattern()
+		if err != nil {
+			return
+		}
+
+		if p.expect(syntax.TokenIn) == nil {
+			err = &parsingError{}
+			return
+		}
+
+		var list syntax.Expr
+		list, err = p.expr()
+		if err != nil {
+			return
+		}
+
+		if p.expect(syntax.TokenBraceL) == nil {
+			err = &parsingError{}
+			return
+		}
+
+		var block []syntax.Stmt
+		block, err = p.blockStmt()
+		if err != nil {
+			return
+		}
+
+		stmt = syntax.NewForListStmt(idxPat, valuePat, list, block, loc)
+		return
+	}
+
+	if _, ok := pat.(syntax.TuplePattern); ok {
+		p.reportErrorAt(
+			patternFirstToken,
+			"Expected variable name, but got tuple unpacking.",
+		)
 		err = &parsingError{}
 		return
 	}
 
-	varName := p.prev()
-
-	if p.expect(syntax.TokenEqual) == nil {
+	got := p.peek()
+	if !p.expectWithMsg(
+		syntax.TokenEqual,
+		fmt.Sprintf("Expected '=' (or ',' for iteration), got '%s'.", got.Lexeme),
+	) {
 		err = &parsingError{}
 		return
 	}
@@ -182,7 +238,7 @@ func (p *parser) forStmt() (stmt syntax.Stmt, err *parsingError) {
 		return
 	}
 
-	stmt = syntax.NewForNumStmt(varName, start, limit, step, block, loc)
+	stmt = syntax.NewForNumStmt(pat, start, limit, step, block, loc)
 	return
 }
 
@@ -281,7 +337,7 @@ func (p *parser) assignmentStmt() (stmt syntax.Stmt, err *parsingError) {
 	return
 }
 
-// stmt ::= blockStmt | ifStmt | whileStmt | forNumStmt | repeatStmt
+// stmt ::= blockStmt | ifStmt | whileStmt | forStmt | repeatStmt
 // | returnStmt | breakStmt | continueStmt | exprStmt .
 func (p *parser) stmt() (stmt syntax.Stmt, err *parsingError) {
 	switch {

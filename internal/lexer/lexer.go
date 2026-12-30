@@ -318,6 +318,7 @@ func (l *lexer) insertSemicolons() {
 	endsStatement := func(tk syntax.TokenKind) bool {
 		switch tk {
 		case syntax.TokenParenR,
+			syntax.TokenBracketR,
 			syntax.TokenBraceR,
 			syntax.TokenString,
 			syntax.TokenNumber,

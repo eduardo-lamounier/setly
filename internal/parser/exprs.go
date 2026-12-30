@@ -51,12 +51,14 @@ func (p *parser) paramsList() (
 }
 
 // primaryExpr ::= functionExpr
+// | listExpr
 // | varExpr
 // | literalExpr
 // | groupingExpr
 // | tupleExpr .
 //
 // functionExpr ::= "func" "(" paramsList ")" [ "->" typeExpr ] blockStmt .
+// listExpr     ::= "[" [ expr { "," expr } [ "," ] ] "]"
 // varExpr      ::= IDENT .
 // literalExpr  ::= "nil" | "false" | "true" | STRING | NUMBER .
 // groupingExpr ::= "(" expr ")" .
@@ -101,6 +103,43 @@ func (p *parser) primaryExpr() (expr syntax.Expr, err *parsingError) {
 		}
 
 		expr = syntax.NewFuncExpr(nil, parameters, returnType, body, loc)
+		return
+	}
+
+	if p.match(syntax.TokenBracketL) {
+		loc := p.prev().Location()
+
+		exprs := []syntax.Expr{}
+
+		defer func() {
+			expr = syntax.NewListExpr(exprs, loc)
+		}()
+
+		if p.match(syntax.TokenBracketR) {
+			return
+		}
+
+		for {
+			expr, err = p.expr()
+			if err != nil {
+				return
+			}
+
+			exprs = append(exprs, expr)
+
+			if p.match(syntax.TokenBracketR) {
+				break
+			}
+
+			if p.expect(syntax.TokenComma) == nil {
+				err = &parsingError{}
+				return
+			}
+
+			if p.match(syntax.TokenBracketR) {
+				break
+			}
+		}
 		return
 	}
 
@@ -199,9 +238,11 @@ func (p *parser) tupleIdx() (idx syntax.Token, err *parsingError) {
 // callExpr ::= primary
 // {
 // ( "(" argumentsList ")" )
-// | ( "." TUPLE_IDX )
+// | ( ( "." TUPLE_IDX ) | ( "[" ( listIdx | listSlice ) "]" ) )
 // } .
 //
+// listIdx       ::= expr
+// listSlice     ::= [ expr ] ":" [ expr ]
 // argumentsList ::= [ expr { "," expr } [ "," ] ] .
 func (p *parser) callExpr() (expr syntax.Expr, err *parsingError) {
 	expr, err = p.primaryExpr()
@@ -250,6 +291,65 @@ func (p *parser) callExpr() (expr syntax.Expr, err *parsingError) {
 					fmt.Sprintf("Expected field after '.', got '%s'.", p.peek().Lexeme),
 				)
 				p.advance()
+				err = &parsingError{}
+				return
+			}
+		} else if p.match(syntax.TokenBracketL) {
+			if p.match(syntax.TokenColon) {
+				// [:]
+
+				if p.match(syntax.TokenBracketR) {
+					expr = syntax.NewListSliceExpr(expr, nil, nil)
+					return
+				}
+
+				// [:expr]
+
+				var right syntax.Expr
+				right, err = p.expr()
+				if err != nil {
+					return
+				}
+
+				if p.expect(syntax.TokenBracketR) == nil {
+					err = &parsingError{}
+					return
+				}
+
+				expr = syntax.NewListSliceExpr(expr, nil, right)
+				return
+			}
+
+			var idx syntax.Expr
+			idx, err = p.expr()
+			if err != nil {
+				return
+			}
+
+			if p.match(syntax.TokenColon) {
+				left := idx
+
+				if p.match(syntax.TokenBracketR) {
+					// [expr:]
+					expr = syntax.NewListSliceExpr(expr, left, nil)
+					return
+				}
+
+				// [expr:expr]
+
+				var right syntax.Expr
+				right, err = p.expr()
+				if err != nil {
+					return
+				}
+
+				expr = syntax.NewListSliceExpr(expr, left, right)
+			} else {
+				// [expr]
+				expr = syntax.NewListIdxExpr(expr, idx)
+			}
+
+			if p.expect(syntax.TokenBracketR) == nil {
 				err = &parsingError{}
 				return
 			}

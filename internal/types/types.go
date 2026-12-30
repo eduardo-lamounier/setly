@@ -47,6 +47,10 @@ type Tuple struct {
 	Types []Type
 }
 
+type List struct {
+	ElementType Type
+}
+
 type Named struct {
 	Name       string
 	Underlying Type
@@ -65,17 +69,23 @@ var NativeTypes = map[string]Type{
 // NOTE: These should also be defined in internal/runtime:
 
 var (
-	NativePrint = NewFunc([]Type{Any{}}, nil)
-	NativeToNum = NewFunc([]Type{String{}}, Number{})
-	NativeToStr = NewFunc([]Type{Number{}}, String{})
-	NativeInput = NewFunc([]Type{}, String{})
+	NativePrint  = NewFunc([]Type{Any{}}, nil)
+	NativeToNum  = NewFunc([]Type{String{}}, Number{})
+	NativeToStr  = NewFunc([]Type{Number{}}, String{})
+	NativeInput  = NewFunc([]Type{}, String{})
+	NativeLen    = NewFunc([]Type{NewList(Any{})}, Number{})
+	NativeAppend = NewFunc([]Type{NewList(Any{}), Any{}}, NewList(Any{}))
+	NativeRemove = NewFunc([]Type{NewList(Any{}), Number{}}, NewList(Any{}))
 )
 
 var NativeFunctions = map[string]Func{
-	"print": NativePrint,
-	"tonum": NativeToNum,
-	"tostr": NativeToStr,
-	"input": NativeInput,
+	"print":  NativePrint,
+	"tonum":  NativeToNum,
+	"tostr":  NativeToStr,
+	"input":  NativeInput,
+	"len":    NativeLen,
+	"append": NativeAppend,
+	"remove": NativeRemove,
 }
 
 func (t Invalid) aType() {}
@@ -89,6 +99,7 @@ func (t Nil) aType()     {}
 func (t Func) aType()    {}
 func (t Union) aType()   {}
 func (t Tuple) aType()   {}
+func (t List) aType()    {}
 func (t Named) aType()   {}
 
 func (t Invalid) Equals(other Type) bool {
@@ -211,6 +222,15 @@ func (t Tuple) Equals(other Type) bool {
 	}
 }
 
+func (t List) Equals(other Type) bool {
+	switch other := other.(type) {
+	case List:
+		return t.ElementType.Equals(other.ElementType)
+	default:
+		return false
+	}
+}
+
 func (t Named) Equals(other Type) bool {
 	switch other := other.(type) {
 	case Named:
@@ -226,7 +246,7 @@ func (t Named) Equals(other Type) bool {
 }
 
 func (t Invalid) Accepts(other Type) bool {
-	return t.Equals(other)
+	return other.Equals(Never{}) || t.Equals(other)
 }
 
 func (t Any) Accepts(other Type) bool {
@@ -234,7 +254,7 @@ func (t Any) Accepts(other Type) bool {
 }
 
 func (t Never) Accepts(other Type) bool {
-	return false
+	return t.Equals(other)
 }
 
 func (t Unknown) Accepts(other Type) bool {
@@ -242,22 +262,26 @@ func (t Unknown) Accepts(other Type) bool {
 }
 
 func (t Number) Accepts(other Type) bool {
-	return t.Equals(other)
+	return other.Equals(Never{}) || t.Equals(other)
 }
 
 func (t String) Accepts(other Type) bool {
-	return t.Equals(other)
+	return other.Equals(Never{}) || t.Equals(other)
 }
 
 func (t Bool) Accepts(other Type) bool {
-	return t.Equals(other)
+	return other.Equals(Never{}) || t.Equals(other)
 }
 
 func (t Nil) Accepts(other Type) bool {
-	return t.Equals(other)
+	return other.Equals(Never{}) || t.Equals(other)
 }
 
 func (t Union) Accepts(other Type) bool {
+	if other.Equals(Never{}) {
+		return true
+	}
+
 	switch other := other.(type) {
 	case Union:
 		for _, typ := range other.Types {
@@ -277,10 +301,14 @@ func (t Union) Accepts(other Type) bool {
 }
 
 func (t Func) Accepts(other Type) bool {
-	return t.Equals(other)
+	return other.Equals(Never{}) || t.Equals(other)
 }
 
 func (t Tuple) Accepts(other Type) bool {
+	if other.Equals(Never{}) {
+		return true
+	}
+
 	switch other := other.(type) {
 	case Tuple:
 		return slices.EqualFunc(t.Types, other.Types, func(a Type, b Type) bool {
@@ -291,12 +319,25 @@ func (t Tuple) Accepts(other Type) bool {
 	}
 }
 
+func (t List) Accepts(other Type) bool {
+	if other.Equals(Never{}) {
+		return true
+	}
+  
+	switch other := other.(type) {
+	case List:
+		return t.ElementType.Accepts(other.ElementType)
+  default:
+    return false
+  }
+}
+
 func (t Named) Accepts(other Type) bool {
-	return t.Equals(other)
+	return other.Equals(Never{}) || t.Equals(other)
 }
 
 func (t Invalid) String() string {
-	return "[type error]"
+	return "|type error|"
 }
 
 func (t Any) String() string {
@@ -358,6 +399,10 @@ func (t Tuple) String() string {
 	return fmt.Sprintf("(%s)", strings.Join(types, ","))
 }
 
+func (t List) String() string {
+	return fmt.Sprintf("[%s]", t.ElementType)
+}
+
 func (t Named) String() string {
 	return t.Name
 }
@@ -380,6 +425,12 @@ func NewUnion(types ...Type) Union {
 func NewTuple(types ...Type) Tuple {
 	return Tuple{
 		Types: types,
+	}
+}
+
+func NewList(elem Type) List {
+	return List{
+		ElementType: elem,
 	}
 }
 
@@ -416,13 +467,20 @@ func Overlaps(a Type, b Type) bool {
 		return false
 	case Union:
 		return unionOverlapsWith(a, b)
+	case List:
+		switch b := b.(type) {
+		case List:
+			return Overlaps(a.ElementType, b.ElementType)
+		default:
+			return Overlaps(b, a)
+		}
 	case Named:
 		return Overlaps(a.Underlying, b)
 	case Invalid:
 		return true
 	default:
 		switch b := b.(type) {
-		case Any, Unknown, Never, Union, Named:
+		case Any, Unknown, Never, Union, Named, List:
 			return Overlaps(b, a)
 		default:
 			return a.Equals(b)
@@ -438,4 +496,24 @@ func (t Named) BaseType() (base Type) {
 	}
 
 	return
+}
+
+func IsUnion(typ Type) bool {
+	_, ok := typ.(Union)
+	return ok
+}
+
+func IsFunc(typ Type) bool {
+	_, ok := typ.(Func)
+	return ok
+}
+
+func IsTuple(typ Type) bool {
+	_, ok := typ.(Tuple)
+	return ok
+}
+
+func IsList(typ Type) bool {
+	_, ok := typ.(List)
+	return ok
 }

@@ -50,6 +50,8 @@ func (c *checker) checkStmt(stmt syntax.Stmt, ret types.Type) (err *typeError) {
 		}
 	case syntax.ForNumStmt:
 		err = c.checkForNumStmt(stmt, ret)
+	case syntax.ForListStmt:
+		err = c.checkForListStmt(stmt, ret)
 	case syntax.ReturnStmt:
 		// Since the resolver didn't mark this as a bad statement, we can be sure
 		// that:
@@ -60,21 +62,7 @@ func (c *checker) checkStmt(stmt syntax.Stmt, ret types.Type) (err *typeError) {
 			return
 		}
 
-		var typ types.Type
-		typ, err = c.inferExpr(stmt.Value, true)
-
-		if !ret.Accepts(typ) {
-			c.reportErrorAt(
-				fmt.Sprintf(
-					"Cannot use value of type %s as %s in return statement.",
-					typ, ret,
-				),
-				stmt.Value.Location(),
-			)
-			err = &typeError{}
-			return
-		}
-
+		err = c.checkExpr(stmt.Value, ret, "return statement")
 	case syntax.ContinueStmt, syntax.BreakStmt:
 	case syntax.TypeStmt:
 		typ := c.elaborateType(stmt.Value)
@@ -84,6 +72,26 @@ func (c *checker) checkStmt(stmt syntax.Stmt, ret types.Type) (err *typeError) {
 		)
 	default:
 		panic("Not implemented statement kind to type check.")
+	}
+
+	return
+}
+
+// 'where' is used to give the context from where this is being called,
+// for example it could be "variable declaration", "return statement", etc.
+// This makes the error message more helpful:
+// - "Value of type number cannot be used as a string in variable declaration."
+// - "Value of type number cannot be used as a string in return statement."
+func (c *checker) checkExpr(
+	expr syntax.Expr,
+	expected types.Type,
+	where string,
+) (err *typeError) {
+	switch expr := expr.(type) {
+	case syntax.ListExpr:
+		err = c.checkListExpr(expr, expected)
+	default:
+		err = c.checkByInference(expr, expected, where)
 	}
 
 	return
@@ -146,28 +154,10 @@ func (c *checker) checkLetStmt(stmt syntax.LetStmt) (err *typeError) {
 		return
 	}
 
-	var got types.Type
-	got, err = c.inferExpr(stmt.Initializer, true)
-	if err != nil {
-		return
-	}
-
-	if typ == nil {
-		typ = got
-		return
-	}
-
-	if !typ.Accepts(got) {
-		c.reportErrorAt(
-			fmt.Sprintf(
-				"Cannot use initializer of type %s where %s is expected"+
-					" in variable declaration.",
-				got, typ,
-			),
-			stmt.Initializer.Location(),
-		)
-		err = &typeError{}
-		return
+	if typ != nil {
+		err = c.checkExpr(stmt.Initializer, typ, "variable declaration")
+	} else {
+		typ, err = c.inferExpr(stmt.Initializer, true)
 	}
 
 	return
@@ -176,47 +166,18 @@ func (c *checker) checkLetStmt(stmt syntax.LetStmt) (err *typeError) {
 func (c *checker) checkAssignStmt(stmt syntax.AssignStmt) (err *typeError) {
 	var typ types.Type
 
-	var got types.Type
-	got, err = c.inferExpr(stmt.RValue, true)
-	if err != nil {
-		return
-	}
-
-	reportMismatch := func(
-		got types.Type,
-		typ types.Type,
-		loc syntax.Location,
-	) {
-		c.reportErrorAt(
-			fmt.Sprintf(
-				"Cannot use value of type %s as %s in assignment.",
-				got, typ,
-			),
-			loc,
-		)
-		err = &typeError{}
-	}
-
 	switch expr := stmt.LValue.(type) {
 	case syntax.VarExpr:
 		typ = c.Context.accessVarAt(expr.Name.Lexeme, c.Vars[int(stmt.ID())])
 	case syntax.TupleExpr:
 		typ, err = c.inferTupleExpr(expr)
 		if err != nil {
-			return
+			typ = types.Invalid{}
 		}
 
-		if !typ.Accepts(got) {
-			reportMismatch(got, typ, stmt.RValue.Location())
-			return
-		}
-
-		typ := typ.(types.Tuple)
-		got := got.(types.Tuple)
-		for i := range expr.Exprs {
-			if !typ.Types[i].Accepts(got.Types[i]) {
-				reportMismatch(got.Types[i], typ.Types[i], expr.Exprs[i].Location())
-			}
+		e := c.checkExpr(stmt.RValue, typ, "assignment")
+		if err == nil {
+			err = e
 		}
 
 		return
@@ -240,13 +201,33 @@ func (c *checker) checkAssignStmt(stmt syntax.AssignStmt) (err *typeError) {
 			err = &typeError{}
 			return
 		}
+	case syntax.ListIdxExpr:
+		typ, err = c.inferExpr(expr.List, true)
+		if err != nil {
+			return
+		}
+
+		if t, ok := typ.(types.Named); ok {
+			typ = t.BaseType()
+		}
+
+		switch t := typ.(type) {
+		case types.List:
+			err = c.checkExpr(expr.Idx, types.Number{}, "list indexing")
+			typ = t.ElementType
+		default:
+			c.reportTypeToIndex(typ, expr.Idx.Location())
+			err = &typeError{}
+			return
+		}
 	default:
 		panic("Assignment not implemented for expression kind.")
 	}
 
-	if !typ.Accepts(got) {
-		reportMismatch(got, typ, stmt.RValue.Location())
-		return
+	e := c.checkExpr(stmt.RValue, typ, "assignment")
+
+	if err == nil {
+		err = e
 	}
 
 	return
@@ -302,11 +283,95 @@ func (c *checker) checkForNumStmt(
 		reportInvalidValueType("step", stepType, stmt.Step.Location())
 	}
 
-	c.Context.defineVar(stmt.Var.Lexeme, types.Number{})
+	c.Context.definePatternVars(stmt.Pat, types.Number{})
 
 	e = c.checkBlock(stmt.Block, ret, newContext(c.Context))
 	if err == nil {
 		err = e
+	}
+
+	return
+}
+
+func (c *checker) checkForListStmt(
+	stmt syntax.ForListStmt, ret types.Type,
+) (err *typeError) {
+	prev := c.Context
+
+	c.Context = newContext(c.Context)
+	defer func() { c.Context = prev }()
+
+	var list types.Type
+	list, err = c.inferExpr(stmt.List, true)
+
+	if !types.IsList(list) {
+		c.reportErrorAt(
+			fmt.Sprintf("Expected a list, got value of type %s.", list),
+			stmt.List.Location(),
+		)
+		err = &typeError{}
+	} else {
+		c.Context.definePatternVars(stmt.ValuePat, list.(types.List).ElementType)
+	}
+
+	c.Context.definePatternVars(stmt.IndexPat, types.Number{})
+
+	e := c.checkBlock(stmt.Block, ret, newContext(c.Context))
+	if err == nil {
+		err = e
+	}
+
+	return
+}
+
+func (c *checker) checkListExpr(
+	expr syntax.ListExpr, expected types.Type,
+) (err *typeError) {
+	for _, elemExpr := range expr.Exprs {
+		var elem types.Type
+		elem, err = c.inferExpr(elemExpr, true)
+		if err != nil {
+			return
+		}
+
+		expectedElem := expected.(types.List).ElementType
+
+		if expectedElem.Accepts(elem) {
+			continue
+		}
+
+		c.reportErrorAt(
+			fmt.Sprintf(
+				"Cannot use value of type %s as %s in list literal.",
+				elem, expectedElem,
+			),
+			elemExpr.Location(),
+		)
+		err = &typeError{}
+	}
+
+	return
+}
+
+func (c *checker) checkByInference(
+	expr syntax.Expr, expected types.Type, where string,
+) (err *typeError) {
+	var typ types.Type
+	typ, err = c.inferExpr(expr, true)
+	if err != nil {
+		return
+	}
+
+	if !expected.Accepts(typ) {
+		c.reportErrorAt(
+			fmt.Sprintf(
+				"Value of type %s cannot be used as a %s in %s.",
+				typ, expected, where,
+			),
+			expr.Location(),
+		)
+		err = &typeError{}
+		return
 	}
 
 	return
