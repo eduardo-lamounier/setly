@@ -107,6 +107,14 @@ type ListIdxExpr struct {
 	Idx  Expr
 }
 
+type ListSliceExpr struct {
+	expr
+
+	List  Expr
+	Left  Expr
+	Right Expr
+}
+
 func newExprID() ExprID {
 	currNodeID++
 	return ExprID(currNodeID)
@@ -270,5 +278,15 @@ func NewListIdxExpr(list Expr, idx Expr) ListIdxExpr {
 
 		List: list,
 		Idx:  idx,
+	}
+}
+
+func NewListSliceExpr(list Expr, left Expr, right Expr) ListSliceExpr {
+	return ListSliceExpr{
+		expr: newExpr(list.Location()),
+
+		List:  list,
+		Left:  left,
+		Right: right,
 	}
 }
