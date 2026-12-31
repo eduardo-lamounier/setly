@@ -220,6 +220,8 @@ func (l *lexer) scanToken() {
 		} else {
 			l.emitToken(syntax.TokenSlash)
 		}
+	case '%':
+		l.emitToken(syntax.TokenPercent)
 	case '=':
 		if l.match('=') {
 			l.emitToken(syntax.TokenEqualEqual)

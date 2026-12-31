@@ -34,6 +34,7 @@ const (
 	TokenStar
 	TokenSlash
 	TokenSlashSlash
+	TokenPercent
 
 	TokenPipe
 	TokenEqual
@@ -130,6 +131,7 @@ var lexemeForTokenKind = map[TokenKind]string{
 	TokenStar:       "*",
 	TokenSlash:      "/",
 	TokenSlashSlash: "//",
+	TokenPercent:    "%",
 
 	TokenPipe:         "|",
 	TokenEqual:        "=",
@@ -191,6 +193,7 @@ var tokenKindsToString = map[TokenKind]string{
 	TokenStar:       "STAR",
 	TokenSlash:      "SLASH",
 	TokenSlashSlash: "SLASH_SLASH",
+	TokenPercent:    "PERCENT",
 
 	TokenPipe:         "PIPE",
 	TokenEqual:        "EQUAL",
