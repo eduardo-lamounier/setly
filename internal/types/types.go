@@ -467,6 +467,15 @@ func Overlaps(a Type, b Type) bool {
 		return false
 	case Union:
 		return unionOverlapsWith(a, b)
+	case Tuple:
+		switch b := b.(type) {
+		case Tuple:
+			return slices.EqualFunc(a.Types, b.Types, func(a Type, b Type) bool {
+				return Overlaps(a, b)
+			})
+		default:
+			return Overlaps(b, a)
+		}
 	case List:
 		switch b := b.(type) {
 		case List:
@@ -480,7 +489,7 @@ func Overlaps(a Type, b Type) bool {
 		return true
 	default:
 		switch b := b.(type) {
-		case Any, Unknown, Never, Union, Named, List:
+		case Any, Unknown, Never, Union, Named, Tuple, List:
 			return Overlaps(b, a)
 		default:
 			return a.Equals(b)
