@@ -129,31 +129,6 @@ print("id: "+tostr(u.id))
 
 Notice you use the `.` operator to access a field in a record.
 
-## 7. Lists
-
-Lists are a collection of values of same types which can have an indetermined amount of values added at runtime. They're 0-indexed.
-
-```setly
-let nums: [number] = [10, 20, 30]
-
-@ Would print:
-@ 0: 10
-@ 1: 20 
-@ 2: 30
-for i, n in nums {
-  print(tostr(i)+": "+tostr(n))
-}
-
-print("first element: "+tostr(nums[0]))
-
-nums:add(40)       @ [10, 20, 30, 40]
-nums:delete(1)     @ [10, 30, 40]
-nums:insert(1, 20) @ [10, 20, 30, 40]
-nums:clear()       @ []
-```
-
-There is a chance some features would need a modules system, a primary implementation of lists may be simple.
-
 ## 8. Associated functions
 
 Unlike methods, these are functions that refer to the type itself and not to the object.
