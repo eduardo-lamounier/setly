@@ -19,3 +19,10 @@ func (e *Error) Error() string {
 func (e *Error) Report() {
 	fmt.Fprintln(os.Stderr, e)
 }
+
+func DivisionByZeroError(line int) *Error {
+	return &Error{
+		Line:    line,
+		Message: "Attempted division by zero.",
+	}
+}

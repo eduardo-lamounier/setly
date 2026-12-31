@@ -269,10 +269,7 @@ func (i *interpreter) evaluate(
 			return l.(runtime.List).Repeated(int(r.(runtime.Number))), lty, nil
 		case syntax.TokenSlash, syntax.TokenSlashSlash:
 			if r.(runtime.Number) == 0 {
-				return nil, nil, &runtime.Error{
-					Line:    expr.Line(),
-					Message: "Attempted division by zero.",
-				}
+				return nil, nil, runtime.DivisionByZeroError(expr.Line())
 			}
 
 			res := l.(runtime.Number) / r.(runtime.Number)
