@@ -4,6 +4,7 @@ package interpreter
 
 import (
 	"fmt"
+	"math"
 	"slices"
 
 	"github.com/eduardo-lamounier/setly/internal/runtime"
@@ -266,7 +267,7 @@ func (i *interpreter) evaluate(
 			}
 
 			return l.(runtime.List).Repeated(int(r.(runtime.Number))), lty, nil
-		case syntax.TokenSlash:
+		case syntax.TokenSlash, syntax.TokenSlashSlash:
 			if r.(runtime.Number) == 0 {
 				return nil, nil, &runtime.Error{
 					Line:    expr.Line(),
@@ -274,7 +275,12 @@ func (i *interpreter) evaluate(
 				}
 			}
 
-			return l.(runtime.Number) / r.(runtime.Number), lty, nil
+			res := l.(runtime.Number) / r.(runtime.Number)
+			if expr.Operator.Kind == syntax.TokenSlashSlash {
+				res = runtime.Number(math.Floor(float64(res)))
+			}
+
+			return res, lty, nil
 		case syntax.TokenGreater:
 			return runtime.Bool(l.(runtime.Number) > r.(runtime.Number)),
 				types.Bool{},

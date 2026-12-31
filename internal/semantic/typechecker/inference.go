@@ -186,7 +186,8 @@ func (c *checker) inferBinaryExpr(
 		}
 	case syntax.TokenPlus,
 		syntax.TokenMinus,
-		syntax.TokenSlash:
+		syntax.TokenSlash,
+		syntax.TokenSlashSlash:
 
 		if !l.Equals(types.Number{}) && !l.Equals(types.String{}) {
 			undefOpForType()

@@ -399,14 +399,14 @@ func (p *parser) unaryExpr() (expr syntax.Expr, err *parsingError) {
 	return p.typeAssertExpr()
 }
 
-// factorExpr ::= unaryExpr { ( "*" | "/" ) unaryExpr } .
+// factorExpr ::= unaryExpr { ( "*" | "/" | "//" ) unaryExpr } .
 func (p *parser) factorExpr() (expr syntax.Expr, err *parsingError) {
 	expr, err = p.unaryExpr()
 	if err != nil {
 		return
 	}
 
-	for p.match(syntax.TokenStar, syntax.TokenSlash) {
+	for p.match(syntax.TokenStar, syntax.TokenSlash, syntax.TokenSlashSlash) {
 		operator := p.prev()
 
 		var right syntax.Expr
