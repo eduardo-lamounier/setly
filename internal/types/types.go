@@ -323,13 +323,13 @@ func (t List) Accepts(other Type) bool {
 	if other.Equals(Never{}) {
 		return true
 	}
-  
+
 	switch other := other.(type) {
 	case List:
 		return t.ElementType.Accepts(other.ElementType)
-  default:
-    return false
-  }
+	default:
+		return false
+	}
 }
 
 func (t Named) Accepts(other Type) bool {
