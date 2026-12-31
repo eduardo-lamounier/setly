@@ -535,3 +535,22 @@ func typeExprToString(typeExpr syntax.TypeExpr) string {
 		panic("Not implemented type expression to print.")
 	}
 }
+
+// Mod matches Lua's '%' operator.
+//
+// Unlike [math.Mod], which truncates the quotient toward zero and preserves
+// the sign of the dividend a, Mod floors the quotient toward negative
+// infinity so the result always carries the sign of the divisor b.
+func Mod(a Number, b Number) Number {
+	af, bf := float64(a), float64(b)
+
+	res := math.Mod(af, bf)
+	if res != 0 && (res > 0) != (bf > 0) {
+		res += bf
+	}
+	if res == 0 {
+		return Number(0) // normalize -0.0 to 0.0
+	}
+
+	return Number(res)
+}

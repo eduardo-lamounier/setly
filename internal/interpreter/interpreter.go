@@ -278,6 +278,13 @@ func (i *interpreter) evaluate(
 			}
 
 			return res, lty, nil
+		case syntax.TokenPercent:
+			if r.(runtime.Number) == 0 {
+				return nil, nil, runtime.DivisionByZeroError(expr.Line())
+			}
+
+			l, r := l.(runtime.Number), r.(runtime.Number)
+			return runtime.Mod(l, r), nil, nil
 		case syntax.TokenGreater:
 			return runtime.Bool(l.(runtime.Number) > r.(runtime.Number)),
 				types.Bool{},
