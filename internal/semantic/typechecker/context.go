@@ -3,6 +3,7 @@ package typechecker
 import (
 	"fmt"
 
+	"github.com/eduardo-lamounier/setly/internal/native"
 	"github.com/eduardo-lamounier/setly/internal/syntax"
 	"github.com/eduardo-lamounier/setly/internal/types"
 )
@@ -20,12 +21,12 @@ func globalContext() *context {
 	if global == nil {
 		global = newContext(nil)
 
-		for name, typ := range types.NativeTypes {
-			global.defineType(name, typ)
+		for _, typ := range native.Types {
+			global.defineType(typ.Name, typ.Type)
 		}
 
-		for name, function := range types.NativeFunctions {
-			global.defineVar(name, function)
+		for _, function := range native.Functions {
+			global.defineVar(function.Name, function.Type)
 		}
 	}
 
@@ -76,7 +77,7 @@ func (c *context) defineVar(name string, typ types.Type) {
 func (c *context) definePatternVars(pat syntax.Pattern, typ types.Type) {
 	switch pat := pat.(type) {
 	case syntax.WildPattern:
-	case syntax.IDPattern:
+	case syntax.IdentPattern:
 		c.defineVar(pat.Name.Lexeme, typ)
 	case syntax.TuplePattern:
 		if t, ok := typ.(types.Named); ok {

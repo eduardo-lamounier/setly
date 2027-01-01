@@ -6,8 +6,8 @@ import (
 	"fmt"
 
 	"github.com/eduardo-lamounier/setly/internal/diagnostics"
+	"github.com/eduardo-lamounier/setly/internal/native"
 	"github.com/eduardo-lamounier/setly/internal/syntax"
-	"github.com/eduardo-lamounier/setly/internal/types"
 	"github.com/eduardo-lamounier/setly/internal/util/stack"
 )
 
@@ -207,6 +207,36 @@ func (r *resolver) resolveExpr(expr syntax.Expr) (err *resolvingError) {
 		}
 	case syntax.TupleIdxExpr:
 		err = r.resolveExpr(expr.Tuple)
+	case syntax.ListExpr:
+		for _, listExpr := range expr.Exprs {
+			e := r.resolveExpr(listExpr)
+			if err == nil {
+				err = e
+			}
+		}
+	case syntax.ListIdxExpr:
+		err = r.resolveExpr(expr.List)
+
+		e := r.resolveExpr(expr.Idx)
+		if err == nil {
+			err = e
+		}
+	case syntax.ListSliceExpr:
+		err = r.resolveExpr(expr.List)
+
+		if expr.Left != nil {
+			e := r.resolveExpr(expr.Left)
+			if err == nil {
+				err = e
+			}
+		}
+
+		if expr.Right != nil {
+			e := r.resolveExpr(expr.Right)
+			if err == nil {
+				err = e
+			}
+		}
 	default:
 		panic("Not implemented expression kind to resolve.")
 	}
@@ -231,7 +261,7 @@ func (r *resolver) resolveType(
 func (r *resolver) definePatternVars(pat syntax.Pattern) {
 	switch pat := pat.(type) {
 	case syntax.WildPattern:
-	case syntax.IDPattern:
+	case syntax.IdentPattern:
 		r.defineVar(pat.Name.Lexeme)
 	case syntax.TuplePattern:
 		for _, pat := range pat.Pats {
@@ -282,6 +312,8 @@ func (r *resolver) resolveTypeExpr(
 				err = e
 			}
 		}
+	case syntax.ListTypeExpr:
+		err = r.resolveTypeExpr(typeExpr.ElementType)
 	default:
 		panic("Not implemented type expression kind to resolve.")
 	}
@@ -329,11 +361,10 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 		err = r.resolveExpr(stmt.RValue)
 
 		switch expr := stmt.LValue.(type) {
-		case syntax.VarExpr:
-		case syntax.TupleExpr:
-
-		// TODO: Add case for field access expressions
-		case syntax.TupleIdxExpr:
+		case syntax.VarExpr,
+			syntax.TupleExpr,
+			syntax.TupleIdxExpr,
+			syntax.ListIdxExpr:
 		default:
 			r.reportErrorAt("Invalid assignment target.", expr.Location())
 			err = &resolvingError{}
@@ -403,11 +434,33 @@ func (r *resolver) resolveStmt(stmt syntax.Stmt) (err *resolvingError) {
 			err = e
 		}
 
-		r.defineVar(stmt.Var.Lexeme)
+		r.definePatternVars(stmt.Pat)
 
 		r.beginScope()
 		defer r.endScope()
 		e = r.resolveAll(stmt.Block)
+		if err == nil {
+			err = e
+		}
+	case syntax.ForListStmt:
+		wereInsideLoop := r.InsideLoop
+		r.InsideLoop = true
+
+		defer func() {
+			r.InsideLoop = wereInsideLoop
+		}()
+
+		r.beginScope()
+		defer r.endScope()
+
+		err = r.resolveExpr(stmt.List)
+
+		r.definePatternVars(stmt.IndexPat)
+		r.definePatternVars(stmt.ValuePat)
+
+		r.beginScope()
+		defer r.endScope()
+		e := r.resolveAll(stmt.Block)
 		if err == nil {
 			err = e
 		}
@@ -492,12 +545,12 @@ func Resolve(
 		Types:    typs,
 	}
 
-	for name := range types.NativeTypes {
-		r.defineType(name)
+	for _, typ := range native.Types {
+		r.defineType(typ.Name)
 	}
 
-	for name := range types.NativeFunctions {
-		r.defineVar(name)
+	for _, function := range native.Functions {
+		r.defineVar(function.Name)
 	}
 
 	_ = r.resolveAll(stmts)

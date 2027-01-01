@@ -13,18 +13,18 @@ import (
 
 // pattern ::= idPattern | tuplePattern .
 //
-// idPattern    ::= ID .
-// tuplePattern ::= "(" ID "," [ ID { "," ID } [ "," ] ] ")"
-func (p *parser) pattern() (pat syntax.Pattern, err *parsingError) {
+// idPattern    ::= IDENT .
+// tuplePattern ::= "(" IDENT "," [ IDENT { "," IDENT } [ "," ] ] ")"
+func (p *parser) pattern() (pat syntax.Pattern, err *parseError) {
 	loc := p.peek().Location()
 
 	switch {
 	case p.match(syntax.TokenUnderscore):
 		underscore := p.prev()
 		pat = syntax.NewWildPattern(underscore.Location())
-	case p.match(syntax.TokenID):
+	case p.match(syntax.TokenIdent):
 		name := p.prev()
-		pat = syntax.NewIDPattern(name)
+		pat = syntax.NewIdentPattern(name)
 	case p.match(syntax.TokenParenL):
 		var pats []syntax.Pattern
 
@@ -34,7 +34,7 @@ func (p *parser) pattern() (pat syntax.Pattern, err *parsingError) {
 		}
 
 		if p.expect(syntax.TokenComma) == nil {
-			err = &parsingError{}
+			err = &parseError{}
 			return
 		}
 
@@ -63,7 +63,7 @@ func (p *parser) pattern() (pat syntax.Pattern, err *parsingError) {
 			}
 
 			if p.expect(syntax.TokenComma) == nil {
-				err = &parsingError{}
+				err = &parseError{}
 			}
 
 			// e.g. (a, b,)
@@ -74,10 +74,10 @@ func (p *parser) pattern() (pat syntax.Pattern, err *parsingError) {
 	default:
 		p.reportError(
 			fmt.Sprintf(
-				"Expected variable name or tuple unpacking, got %s.", p.peek().Lexeme,
+				"Expected variable name or tuple unpacking, got '%s'.", p.peek().Lexeme,
 			),
 		)
-		err = &parsingError{}
+		err = &parseError{}
 	}
 
 	return

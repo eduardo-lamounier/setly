@@ -12,7 +12,7 @@ type pattern struct {
 
 func (p pattern) aPattern() {}
 
-type IDPattern struct {
+type IdentPattern struct {
 	pattern
 
 	Name Token
@@ -34,8 +34,8 @@ func newPattern(loc Location) pattern {
 	}
 }
 
-func NewIDPattern(name Token) IDPattern {
-	return IDPattern{
+func NewIdentPattern(name Token) IdentPattern {
+	return IdentPattern{
 		pattern: newPattern(name.Location()),
 
 		Name: name,

@@ -17,10 +17,6 @@ var globalEnvironment *Environment
 func GlobalEnvironment() *Environment {
 	if globalEnvironment == nil {
 		globalEnvironment = NewEnvironment(nil)
-
-		for name, function := range NativeFunctions {
-			globalEnvironment.Define(name, function.Type, function.Value)
-		}
 	}
 
 	return globalEnvironment

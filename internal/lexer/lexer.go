@@ -220,6 +220,8 @@ func (l *lexer) scanToken() {
 		} else {
 			l.emitToken(syntax.TokenSlash)
 		}
+	case '%':
+		l.emitToken(syntax.TokenPercent)
 	case '=':
 		if l.match('=') {
 			l.emitToken(syntax.TokenEqualEqual)
@@ -302,7 +304,7 @@ func (l *lexer) scanToken() {
 			} else if s == "_" {
 				l.emitToken(syntax.TokenUnderscore)
 			} else {
-				l.emitLiteralToken(syntax.TokenID, s)
+				l.emitLiteralToken(syntax.TokenIdent, s)
 			}
 
 			break
@@ -318,13 +320,14 @@ func (l *lexer) insertSemicolons() {
 	endsStatement := func(tk syntax.TokenKind) bool {
 		switch tk {
 		case syntax.TokenParenR,
+			syntax.TokenBracketR,
 			syntax.TokenBraceR,
 			syntax.TokenString,
 			syntax.TokenNumber,
 			syntax.TokenFalse,
 			syntax.TokenTrue,
 			syntax.TokenNil,
-			syntax.TokenID,
+			syntax.TokenIdent,
 			syntax.TokenReturn,
 			syntax.TokenBreak,
 			syntax.TokenContinue:

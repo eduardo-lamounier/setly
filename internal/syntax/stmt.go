@@ -63,11 +63,20 @@ type WhileStmt struct {
 type ForNumStmt struct {
 	stmt
 
-	Var   Token
+	Pat   Pattern
 	Start Expr
 	Limit Expr
 	Step  Expr
 	Block []Stmt
+}
+
+type ForListStmt struct {
+	stmt
+
+	IndexPat Pattern
+	ValuePat Pattern
+	List     Expr
+	Block    []Stmt
 }
 
 type ReturnStmt struct {
@@ -200,7 +209,7 @@ func NewContinueStmt(loc Location) ContinueStmt {
 }
 
 func NewForNumStmt(
-	varName Token,
+	pat Pattern,
 	start Expr,
 	limit Expr,
 	step Expr,
@@ -210,10 +219,26 @@ func NewForNumStmt(
 	return ForNumStmt{
 		stmt: newStmt(loc),
 
-		Var:   varName,
+		Pat:   pat,
 		Start: start,
 		Limit: limit,
 		Step:  step,
+		Block: block,
+	}
+}
+
+func NewForListStmt(
+	indexPat Pattern,
+	valuePat Pattern,
+	list Expr,
+	block []Stmt,
+	loc Location,
+) ForListStmt {
+	return ForListStmt{
+		stmt: newStmt(loc),
+
+		IndexPat: indexPat, ValuePat: valuePat,
+		List:  list,
 		Block: block,
 	}
 }

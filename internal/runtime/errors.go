@@ -12,10 +12,17 @@ type Error struct {
 	Message string
 }
 
-func (e Error) Error() string {
+func (e *Error) Error() string {
 	return fmt.Sprintf("setly: %s [line %d]", e.Message, e.Line)
 }
 
-func (e Error) Report() {
+func (e *Error) Report() {
 	fmt.Fprintln(os.Stderr, e)
+}
+
+func DivisionByZeroError(line int) *Error {
+	return &Error{
+		Line:    line,
+		Message: "Attempted division by zero.",
+	}
 }

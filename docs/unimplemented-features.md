@@ -4,23 +4,7 @@ This document describes language features that are not yet supported by the Setl
 
 The features are listed in order of priority. Their descriptions and examples represent the intended behavior, although some design details may change during implementation.
 
-## 1. Add support for the modulus operator
-
-The `%` should work like in most languages. The following code should print `1`:
-
-```setly
-print(10 % 3)
-```
-
-When some of the sides is negative, the sign of the result should be the one of the left side, so:
-
-```setly
-print(-10 % +3)  @ prints -1
-print(-10 % -3) @ prints -1
-print(+10 % -3)  @ prints +1
-```
-
-## 2. Compound assignment
+## Compound assignment
 
 The operators `+=`, `-=`, `*=`, `/=`, `%=` should be syntax sugar for these operations, respectively:
 
@@ -44,7 +28,7 @@ get_obj().val += 42
 
 `get_obj()` should not be called twice, only once.
 
-## 3. References
+## References
 
 The `ref` keyword should work similarly to C#. In this example, the function
 would receive `x` by reference, so this code would print `2`.
@@ -60,7 +44,7 @@ increment(x)
 print(x)
 ```
 
-## 4. Optional parameters
+## Optional parameters
 
 It should be possible to assign a default value to the last parameters in a function's signature, so that it'll be assigned to them if no corresponding argument is passed.
 
@@ -83,7 +67,7 @@ func f(x=false, y: number) {
 }
 ```
 
-## 5. Methods
+## Methods
 
 Methods are functions declared for a type, in the following example, the method `greet` is defined for the type `Name`:
 
@@ -108,7 +92,7 @@ This code prints `Hello, I'm Eduardo!` and `Hello, I'm Lamounier!` in the next l
 
 Methods only work for an object of the type.
 
-## 6. Records
+## Records
 
 Records would be like tuples, but with named fields:
 
@@ -129,32 +113,7 @@ print("id: "+tostr(u.id))
 
 Notice you use the `.` operator to access a field in a record.
 
-## 7. Lists
-
-Lists are a collection of values of same types which can have an indetermined amount of values added at runtime. They're 0-indexed.
-
-```setly
-let nums: [number] = [10, 20, 30]
-
-@ Would print:
-@ 0: 10
-@ 1: 20 
-@ 2: 30
-for i, n in nums {
-  print(tostr(i)+": "+tostr(n))
-}
-
-print("first element: "+tostr(nums[0]))
-
-nums:add(40)       @ [10, 20, 30, 40]
-nums:delete(1)     @ [10, 30, 40]
-nums:insert(1, 20) @ [10, 20, 30, 40]
-nums:clear()       @ []
-```
-
-There is a chance some features would need a modules system, a primary implementation of lists may be simple.
-
-## 8. Associated functions
+## Associated functions
 
 Unlike methods, these are functions that refer to the type itself and not to the object.
 
@@ -179,7 +138,7 @@ let u = User.new("Eduardo")
 
 Notice you can't do `u.new()`, since `new` uses `:` and not `.` which means `self` is not implicitly passed.
 
-## 9. Function overloading
+## Function overloading
 
 Functions with same names should be valid if they have different parameters:
 

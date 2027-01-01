@@ -2,14 +2,19 @@ package parser
 
 import "github.com/eduardo-lamounier/setly/internal/syntax"
 
+// NOTE: ***********************************************************************
+// The notation used to define the grammar rules is documented in
+// 'parser.go' in this package.
+// *****************************************************************************
+
 // functionTypeExpr ::= "func" "(" paramsTypeList ")" [ "->" typeExpr ] .
 //
 // paramsTypeList ::= [ typeExpr { "," typeExpr } [ "," ] ] .
-func (p *parser) functionTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError) {
+func (p *parser) functionTypeExpr() (typeExpr syntax.TypeExpr, err *parseError) {
 	loc := p.prev().Location()
 
 	if p.expect(syntax.TokenParenL) == nil {
-		err = &parsingError{}
+		err = &parseError{}
 		return
 	}
 
@@ -32,7 +37,7 @@ func (p *parser) functionTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError
 	}
 
 	if p.expect(syntax.TokenParenR) == nil {
-		err = &parsingError{}
+		err = &parseError{}
 		return
 	}
 
@@ -49,13 +54,13 @@ func (p *parser) functionTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError
 }
 
 // literalTypeExpr ::= functionTypeExpr
-func (p *parser) literalTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError) {
+func (p *parser) literalTypeExpr() (typeExpr syntax.TypeExpr, err *parseError) {
 	switch {
 	case p.match(syntax.TokenFunc):
 		return p.functionTypeExpr()
 	default:
 		p.reportError("Expected a type.")
-		err = &parsingError{}
+		err = &parseError{}
 		return
 	}
 }
@@ -63,15 +68,17 @@ func (p *parser) literalTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError)
 // primaryTypeExpr ::= literalTypeExpr
 // | namedTypeExpr
 // | groupingTypeExpr
-// | tupleTypeExpr .
+// | tupleTypeExpr
+// | listTypeExpr .
 //
-// namedTypeExpr ::= ID | NIL .
+// namedTypeExpr ::= IDENT | NIL .
 // groupingTypeExpr ::= "(" typeExpr ")" .
 // tupleTypeExpr ::=
 // "(" typeExpr "," [ typeExpr { "," typeExpr } [ "," ] ] ")" .
-func (p *parser) primaryTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError) {
+// listTypeExpr ::= "[ expr "]
+func (p *parser) primaryTypeExpr() (typeExpr syntax.TypeExpr, err *parseError) {
 	switch {
-	case p.match(syntax.TokenID, syntax.TokenNil):
+	case p.match(syntax.TokenIdent, syntax.TokenNil):
 		typeExpr = syntax.NewNamedTypeExpr(p.prev())
 	case p.match(syntax.TokenParenL):
 		loc := p.prev().Location()
@@ -88,7 +95,7 @@ func (p *parser) primaryTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError)
 		}
 
 		if p.expect(syntax.TokenComma) == nil {
-			err = &parsingError{}
+			err = &parseError{}
 			return
 		}
 
@@ -117,7 +124,7 @@ func (p *parser) primaryTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError)
 			}
 
 			if p.expect(syntax.TokenComma) == nil {
-				err = &parsingError{}
+				err = &parseError{}
 				return
 			}
 
@@ -126,7 +133,17 @@ func (p *parser) primaryTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError)
 				break
 			}
 		}
+	case p.match(syntax.TokenBracketL):
+		loc := p.prev().Location()
 
+		typeExpr, err = p.typeExpr()
+
+		if p.expect(syntax.TokenBracketR) == nil {
+			err = &parseError{}
+			return
+		}
+
+		typeExpr = syntax.NewListTypeExpr(typeExpr, loc)
 	default:
 		return p.literalTypeExpr()
 	}
@@ -135,7 +152,7 @@ func (p *parser) primaryTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError)
 }
 
 // unionTypeExpr ::= primaryTypeExpr { "|" primaryTypeExpr } .
-func (p *parser) unionTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError) {
+func (p *parser) unionTypeExpr() (typeExpr syntax.TypeExpr, err *parseError) {
 	typeExpr, err = p.primaryTypeExpr()
 	if err != nil {
 		return
@@ -161,6 +178,6 @@ func (p *parser) unionTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError) {
 }
 
 // typeExpr ::= unionTypeExpr .
-func (p *parser) typeExpr() (syntax.TypeExpr, *parsingError) {
+func (p *parser) typeExpr() (syntax.TypeExpr, *parseError) {
 	return p.unionTypeExpr()
 }
