@@ -41,7 +41,7 @@ type parser struct {
 	Stmts       []syntax.Stmt
 }
 
-type parsingError struct{}
+type parseError struct{}
 
 func (p parser) atEnd() bool {
 	return p.Tokens[p.Pos].Kind == syntax.TokenEOF

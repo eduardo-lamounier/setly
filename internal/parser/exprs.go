@@ -16,20 +16,20 @@ import (
 // parameter ::= IDENT ":" typeExpr .
 func (p *parser) paramsList() (
 	parameters []syntax.Parameter,
-	err *parsingError,
+	err *parseError,
 ) {
 	if !p.check(syntax.TokenParenR) {
 		for {
 			var parameter syntax.Parameter
 			if !p.expectWithMsg(syntax.TokenIdent, "Expected parameter name.") {
-				err = &parsingError{}
+				err = &parseError{}
 				return
 			}
 
 			parameter.Name = p.prev()
 
 			if p.expect(syntax.TokenColon) == nil {
-				err = &parsingError{}
+				err = &parseError{}
 				return
 			}
 
@@ -63,12 +63,12 @@ func (p *parser) paramsList() (
 // literalExpr  ::= "nil" | "false" | "true" | STRING | NUMBER .
 // groupingExpr ::= "(" expr ")" .
 // tupleExpr    ::= "(" expr "," [ expr { "," expr } [ "," ] ] ")" .
-func (p *parser) primaryExpr() (expr syntax.Expr, err *parsingError) {
+func (p *parser) primaryExpr() (expr syntax.Expr, err *parseError) {
 	if p.match(syntax.TokenFunc) {
 		loc := p.prev().Location()
 
 		if p.expect(syntax.TokenParenL) == nil {
-			err = &parsingError{}
+			err = &parseError{}
 			return
 		}
 
@@ -79,7 +79,7 @@ func (p *parser) primaryExpr() (expr syntax.Expr, err *parsingError) {
 		}
 
 		if p.expect(syntax.TokenParenR) == nil {
-			err = &parsingError{}
+			err = &parseError{}
 		}
 
 		var returnType syntax.TypeExpr = nil
@@ -92,7 +92,7 @@ func (p *parser) primaryExpr() (expr syntax.Expr, err *parsingError) {
 		}
 
 		if !p.expectWithMsg(syntax.TokenBraceL, "Expected '{' before function body.") {
-			err = &parsingError{}
+			err = &parseError{}
 			return
 		}
 
@@ -132,7 +132,7 @@ func (p *parser) primaryExpr() (expr syntax.Expr, err *parsingError) {
 			}
 
 			if p.expect(syntax.TokenComma) == nil {
-				err = &parsingError{}
+				err = &parseError{}
 				return
 			}
 
@@ -165,7 +165,7 @@ func (p *parser) primaryExpr() (expr syntax.Expr, err *parsingError) {
 		}
 
 		if p.expect(syntax.TokenComma) == nil {
-			err = &parsingError{}
+			err = &parseError{}
 			return
 		}
 
@@ -194,7 +194,7 @@ func (p *parser) primaryExpr() (expr syntax.Expr, err *parsingError) {
 			}
 
 			if p.expect(syntax.TokenComma) == nil {
-				err = &parsingError{}
+				err = &parseError{}
 				return
 			}
 
@@ -213,21 +213,21 @@ func (p *parser) primaryExpr() (expr syntax.Expr, err *parsingError) {
 	}
 
 	p.reportError("Expected expression.")
-	err = &parsingError{}
+	err = &parseError{}
 	return
 }
 
 // TUPLE_IDX ::= "(" NUMBER ")"
-func (p *parser) tupleIdx() (idx syntax.Token, err *parsingError) {
+func (p *parser) tupleIdx() (idx syntax.Token, err *parseError) {
 	tok := p.expect(syntax.TokenNumber)
 
 	if tok == nil {
-		err = &parsingError{}
+		err = &parseError{}
 		return
 	}
 
 	if p.expect(syntax.TokenParenR) == nil {
-		err = &parsingError{}
+		err = &parseError{}
 		return
 	}
 
@@ -244,7 +244,7 @@ func (p *parser) tupleIdx() (idx syntax.Token, err *parsingError) {
 // listIdx       ::= expr
 // listSlice     ::= [ expr ] ":" [ expr ]
 // argumentsList ::= [ expr { "," expr } [ "," ] ] .
-func (p *parser) callExpr() (expr syntax.Expr, err *parsingError) {
+func (p *parser) callExpr() (expr syntax.Expr, err *parseError) {
 	expr, err = p.primaryExpr()
 	if err != nil {
 		return
@@ -271,7 +271,7 @@ func (p *parser) callExpr() (expr syntax.Expr, err *parsingError) {
 			}
 
 			if p.expect(syntax.TokenParenR) == nil {
-				err = &parsingError{}
+				err = &parseError{}
 				return
 			}
 
@@ -291,7 +291,7 @@ func (p *parser) callExpr() (expr syntax.Expr, err *parsingError) {
 					fmt.Sprintf("Expected field after '.', got '%s'.", p.peek().Lexeme),
 				)
 				p.advance()
-				err = &parsingError{}
+				err = &parseError{}
 				return
 			}
 		} else if p.match(syntax.TokenBracketL) {
@@ -312,7 +312,7 @@ func (p *parser) callExpr() (expr syntax.Expr, err *parsingError) {
 				}
 
 				if p.expect(syntax.TokenBracketR) == nil {
-					err = &parsingError{}
+					err = &parseError{}
 					return
 				}
 
@@ -350,7 +350,7 @@ func (p *parser) callExpr() (expr syntax.Expr, err *parsingError) {
 			}
 
 			if p.expect(syntax.TokenBracketR) == nil {
-				err = &parsingError{}
+				err = &parseError{}
 				return
 			}
 		} else {
@@ -362,7 +362,7 @@ func (p *parser) callExpr() (expr syntax.Expr, err *parsingError) {
 }
 
 // typeAssertExpr ::= callExpr [ "::" typeExpr ] .
-func (p *parser) typeAssertExpr() (expr syntax.Expr, err *parsingError) {
+func (p *parser) typeAssertExpr() (expr syntax.Expr, err *parseError) {
 	expr, err = p.callExpr()
 	if err != nil {
 		return
@@ -382,7 +382,7 @@ func (p *parser) typeAssertExpr() (expr syntax.Expr, err *parsingError) {
 }
 
 // unaryExpr ::= typeAssertExpr | ( ( "-" | "+" ) unaryExpr ) .
-func (p *parser) unaryExpr() (expr syntax.Expr, err *parsingError) {
+func (p *parser) unaryExpr() (expr syntax.Expr, err *parseError) {
 	if p.match(syntax.TokenMinus, syntax.TokenPlus) {
 		operator := p.prev()
 
@@ -400,7 +400,7 @@ func (p *parser) unaryExpr() (expr syntax.Expr, err *parsingError) {
 }
 
 // factorExpr ::= unaryExpr { ( "*" | "/" | "//" | "%" ) unaryExpr } .
-func (p *parser) factorExpr() (expr syntax.Expr, err *parsingError) {
+func (p *parser) factorExpr() (expr syntax.Expr, err *parseError) {
 	expr, err = p.unaryExpr()
 	if err != nil {
 		return
@@ -427,7 +427,7 @@ func (p *parser) factorExpr() (expr syntax.Expr, err *parsingError) {
 }
 
 // termExpr ::= factorExpr { ( "+" | "-" ) factorExpr } .
-func (p *parser) termExpr() (expr syntax.Expr, err *parsingError) {
+func (p *parser) termExpr() (expr syntax.Expr, err *parseError) {
 	expr, err = p.factorExpr()
 	if err != nil {
 		return
@@ -449,7 +449,7 @@ func (p *parser) termExpr() (expr syntax.Expr, err *parsingError) {
 }
 
 // typeCheckExpr ::= termExpr [ "is" typeExpr ] .
-func (p *parser) typeCheckExpr() (expr syntax.Expr, err *parsingError) {
+func (p *parser) typeCheckExpr() (expr syntax.Expr, err *parseError) {
 	expr, err = p.termExpr()
 	if err != nil {
 		return
@@ -471,7 +471,7 @@ func (p *parser) typeCheckExpr() (expr syntax.Expr, err *parsingError) {
 // comparisonExpr ::= typeCheckExpr {
 // ( ">" | "<" | ">=" | "<=" ) typeCheckExpr
 // } .
-func (p *parser) comparisonExpr() (expr syntax.Expr, err *parsingError) {
+func (p *parser) comparisonExpr() (expr syntax.Expr, err *parseError) {
 	expr, err = p.typeCheckExpr()
 	if err != nil {
 		return
@@ -495,7 +495,7 @@ func (p *parser) comparisonExpr() (expr syntax.Expr, err *parsingError) {
 }
 
 // equalityExpr ::= comparisonExpr { ( "~=" | "==" ) comparisonExpr } .
-func (p *parser) equalityExpr() (expr syntax.Expr, err *parsingError) {
+func (p *parser) equalityExpr() (expr syntax.Expr, err *parseError) {
 	expr, err = p.comparisonExpr()
 	if err != nil {
 		return
@@ -517,7 +517,7 @@ func (p *parser) equalityExpr() (expr syntax.Expr, err *parsingError) {
 }
 
 // logicalNotExpr ::= equalityExpr | ( "not" logicalNotExpr ) .
-func (p *parser) logicalNotExpr() (expr syntax.Expr, err *parsingError) {
+func (p *parser) logicalNotExpr() (expr syntax.Expr, err *parseError) {
 	if p.match(syntax.TokenNot) {
 		operator := p.prev()
 		expr, err = p.logicalNotExpr()
@@ -533,7 +533,7 @@ func (p *parser) logicalNotExpr() (expr syntax.Expr, err *parsingError) {
 }
 
 // logicalAndExpr ::= logicalNotExpr { "and" logicalNotExpr } .
-func (p *parser) logicalAndExpr() (expr syntax.Expr, err *parsingError) {
+func (p *parser) logicalAndExpr() (expr syntax.Expr, err *parseError) {
 	expr, err = p.logicalNotExpr()
 
 	if expr != nil {
@@ -556,7 +556,7 @@ func (p *parser) logicalAndExpr() (expr syntax.Expr, err *parsingError) {
 }
 
 // logicalOrExpr ::= logicalAndExpr { "or" logicalAndExpr } .
-func (p *parser) logicalOrExpr() (expr syntax.Expr, err *parsingError) {
+func (p *parser) logicalOrExpr() (expr syntax.Expr, err *parseError) {
 	expr, err = p.logicalAndExpr()
 	if err != nil {
 		return
@@ -578,6 +578,6 @@ func (p *parser) logicalOrExpr() (expr syntax.Expr, err *parsingError) {
 }
 
 // expr ::= logicalOrExpr .
-func (p *parser) expr() (expr syntax.Expr, err *parsingError) {
+func (p *parser) expr() (expr syntax.Expr, err *parseError) {
 	return p.logicalOrExpr()
 }

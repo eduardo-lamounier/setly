@@ -10,11 +10,11 @@ import "github.com/eduardo-lamounier/setly/internal/syntax"
 // functionTypeExpr ::= "func" "(" paramsTypeList ")" [ "->" typeExpr ] .
 //
 // paramsTypeList ::= [ typeExpr { "," typeExpr } [ "," ] ] .
-func (p *parser) functionTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError) {
+func (p *parser) functionTypeExpr() (typeExpr syntax.TypeExpr, err *parseError) {
 	loc := p.prev().Location()
 
 	if p.expect(syntax.TokenParenL) == nil {
-		err = &parsingError{}
+		err = &parseError{}
 		return
 	}
 
@@ -37,7 +37,7 @@ func (p *parser) functionTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError
 	}
 
 	if p.expect(syntax.TokenParenR) == nil {
-		err = &parsingError{}
+		err = &parseError{}
 		return
 	}
 
@@ -54,13 +54,13 @@ func (p *parser) functionTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError
 }
 
 // literalTypeExpr ::= functionTypeExpr
-func (p *parser) literalTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError) {
+func (p *parser) literalTypeExpr() (typeExpr syntax.TypeExpr, err *parseError) {
 	switch {
 	case p.match(syntax.TokenFunc):
 		return p.functionTypeExpr()
 	default:
 		p.reportError("Expected a type.")
-		err = &parsingError{}
+		err = &parseError{}
 		return
 	}
 }
@@ -76,7 +76,7 @@ func (p *parser) literalTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError)
 // tupleTypeExpr ::=
 // "(" typeExpr "," [ typeExpr { "," typeExpr } [ "," ] ] ")" .
 // listTypeExpr ::= "[ expr "]
-func (p *parser) primaryTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError) {
+func (p *parser) primaryTypeExpr() (typeExpr syntax.TypeExpr, err *parseError) {
 	switch {
 	case p.match(syntax.TokenIdent, syntax.TokenNil):
 		typeExpr = syntax.NewNamedTypeExpr(p.prev())
@@ -95,7 +95,7 @@ func (p *parser) primaryTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError)
 		}
 
 		if p.expect(syntax.TokenComma) == nil {
-			err = &parsingError{}
+			err = &parseError{}
 			return
 		}
 
@@ -124,7 +124,7 @@ func (p *parser) primaryTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError)
 			}
 
 			if p.expect(syntax.TokenComma) == nil {
-				err = &parsingError{}
+				err = &parseError{}
 				return
 			}
 
@@ -139,7 +139,7 @@ func (p *parser) primaryTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError)
 		typeExpr, err = p.typeExpr()
 
 		if p.expect(syntax.TokenBracketR) == nil {
-			err = &parsingError{}
+			err = &parseError{}
 			return
 		}
 
@@ -152,7 +152,7 @@ func (p *parser) primaryTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError)
 }
 
 // unionTypeExpr ::= primaryTypeExpr { "|" primaryTypeExpr } .
-func (p *parser) unionTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError) {
+func (p *parser) unionTypeExpr() (typeExpr syntax.TypeExpr, err *parseError) {
 	typeExpr, err = p.primaryTypeExpr()
 	if err != nil {
 		return
@@ -178,6 +178,6 @@ func (p *parser) unionTypeExpr() (typeExpr syntax.TypeExpr, err *parsingError) {
 }
 
 // typeExpr ::= unionTypeExpr .
-func (p *parser) typeExpr() (syntax.TypeExpr, *parsingError) {
+func (p *parser) typeExpr() (syntax.TypeExpr, *parseError) {
 	return p.unionTypeExpr()
 }

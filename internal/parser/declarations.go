@@ -8,7 +8,7 @@ import "github.com/eduardo-lamounier/setly/internal/syntax"
 // *****************************************************************************
 
 // varDecl ::= "let" pattern [ ":" typeExpr ] [ "=" expr ] .
-func (p *parser) varDeclaration() (stmt syntax.Stmt, err *parsingError) {
+func (p *parser) varDeclaration() (stmt syntax.Stmt, err *parseError) {
 	loc := p.prev().Location()
 
 	var pat syntax.Pattern
@@ -39,18 +39,18 @@ func (p *parser) varDeclaration() (stmt syntax.Stmt, err *parsingError) {
 
 // functionDecl ::=
 // "func" IDENT "(" paramsList ")" [ "->" typeExpr ] blockStmt .
-func (p *parser) functionDeclaration() (stmt syntax.Stmt, err *parsingError) {
+func (p *parser) functionDeclaration() (stmt syntax.Stmt, err *parseError) {
 	loc := p.prev().Location()
 
 	if !p.expectWithMsg(syntax.TokenIdent, "Expected function name.") {
-		err = &parsingError{}
+		err = &parseError{}
 		return
 	}
 
 	name := p.prev()
 
 	if p.expect(syntax.TokenParenL) == nil {
-		err = &parsingError{}
+		err = &parseError{}
 		return
 	}
 
@@ -61,7 +61,7 @@ func (p *parser) functionDeclaration() (stmt syntax.Stmt, err *parsingError) {
 	}
 
 	if p.expect(syntax.TokenParenR) == nil {
-		err = &parsingError{}
+		err = &parseError{}
 		return
 	}
 
@@ -75,7 +75,7 @@ func (p *parser) functionDeclaration() (stmt syntax.Stmt, err *parsingError) {
 	}
 
 	if !p.expectWithMsg(syntax.TokenBraceL, "Expected '{' before function body.") {
-		err = &parsingError{}
+		err = &parseError{}
 		return
 	}
 
@@ -101,18 +101,18 @@ func (p *parser) functionDeclaration() (stmt syntax.Stmt, err *parsingError) {
 }
 
 // typeDecl ::= "type" IDENT "=" typeExpr .
-func (p *parser) typeDeclaration() (stmt syntax.Stmt, err *parsingError) {
+func (p *parser) typeDeclaration() (stmt syntax.Stmt, err *parseError) {
 	loc := p.prev().Location()
 
 	if !p.expectWithMsg(syntax.TokenIdent, "Expected the type's name.") {
-		err = &parsingError{}
+		err = &parseError{}
 		return
 	}
 
 	name := p.prev()
 
 	if p.expect(syntax.TokenEqual) == nil {
-		err = &parsingError{}
+		err = &parseError{}
 		return
 	}
 
@@ -130,7 +130,7 @@ func (p *parser) typeDeclaration() (stmt syntax.Stmt, err *parsingError) {
 //
 // A declaration statement should also have a terminator right after, but this
 // check is done by the function calling 'declaration()'.
-func (p *parser) declaration() (stmt syntax.Stmt, err *parsingError) {
+func (p *parser) declaration() (stmt syntax.Stmt, err *parseError) {
 	switch {
 	case p.match(syntax.TokenLet):
 		stmt, err = p.varDeclaration()

@@ -12,7 +12,7 @@ import (
 // *****************************************************************************
 
 // exprStmt ::= expr .
-func (p *parser) exprStmt() (stmt syntax.Stmt, err *parsingError) {
+func (p *parser) exprStmt() (stmt syntax.Stmt, err *parseError) {
 	var expr syntax.Expr
 	expr, err = p.expr()
 	if err != nil {
@@ -26,14 +26,14 @@ func (p *parser) exprStmt() (stmt syntax.Stmt, err *parsingError) {
 // blockStmt ::= "{" { declStmt ";" } "}" .
 //
 // Do note the "{" should be consumed by the calling function.
-func (p *parser) blockStmt() (stmts []syntax.Stmt, err *parsingError) {
+func (p *parser) blockStmt() (stmts []syntax.Stmt, err *parseError) {
 	for !p.check(syntax.TokenBraceR) && !p.atEnd() {
 		pos := p.Pos
-		var errInDecl *parsingError
+		var errInDecl *parseError
 		decl, errInDecl := p.declaration()
 
 		if errInDecl != nil {
-			err = &parsingError{}
+			err = &parseError{}
 
 			// Ensures the parser moved forward
 			if pos == p.Pos {
@@ -45,13 +45,13 @@ func (p *parser) blockStmt() (stmts []syntax.Stmt, err *parsingError) {
 		stmts = append(stmts, decl)
 
 		if p.expect(syntax.TokenSemicolon) == nil {
-			err = &parsingError{}
+			err = &parseError{}
 			continue
 		}
 	}
 
 	if p.expect(syntax.TokenBraceR) == nil {
-		err = &parsingError{}
+		err = &parseError{}
 		return
 	}
 
@@ -59,7 +59,7 @@ func (p *parser) blockStmt() (stmts []syntax.Stmt, err *parsingError) {
 }
 
 // ifStmt ::= "if" expr blockStmt { "elif" expr blockStmt } [ "else" blockStmt ] .
-func (p *parser) ifStmt() (stmt syntax.Stmt, err *parsingError) {
+func (p *parser) ifStmt() (stmt syntax.Stmt, err *parseError) {
 	loc := p.prev().Location()
 
 	var cond syntax.Expr
@@ -69,7 +69,7 @@ func (p *parser) ifStmt() (stmt syntax.Stmt, err *parsingError) {
 	}
 
 	if p.expect(syntax.TokenBraceL) == nil {
-		err = &parsingError{}
+		err = &parseError{}
 		return
 	}
 
@@ -94,7 +94,7 @@ func (p *parser) ifStmt() (stmt syntax.Stmt, err *parsingError) {
 
 	if p.match(syntax.TokenElse) {
 		if p.expect(syntax.TokenBraceL) == nil {
-			err = &parsingError{}
+			err = &parseError{}
 			return
 		}
 
@@ -109,7 +109,7 @@ func (p *parser) ifStmt() (stmt syntax.Stmt, err *parsingError) {
 }
 
 // whileStmt ::= "while" expr blockStmt .
-func (p *parser) whileStmt() (stmt syntax.Stmt, err *parsingError) {
+func (p *parser) whileStmt() (stmt syntax.Stmt, err *parseError) {
 	loc := p.prev().Location()
 
 	var cond syntax.Expr
@@ -119,7 +119,7 @@ func (p *parser) whileStmt() (stmt syntax.Stmt, err *parsingError) {
 	}
 
 	if p.expect(syntax.TokenBraceL) == nil {
-		err = &parsingError{}
+		err = &parseError{}
 		return
 	}
 
@@ -137,7 +137,7 @@ func (p *parser) whileStmt() (stmt syntax.Stmt, err *parsingError) {
 //
 // forNumStmt ::= "for" pattern "=" expr "," expr [ "," expr ] blockStmt .
 // forListStmt ::= "for" pattern "," pattern "in" expr blockStmt .
-func (p *parser) forStmt() (stmt syntax.Stmt, err *parsingError) {
+func (p *parser) forStmt() (stmt syntax.Stmt, err *parseError) {
 	loc := p.prev().Location()
 
 	patternFirstToken := p.peek()
@@ -158,7 +158,7 @@ func (p *parser) forStmt() (stmt syntax.Stmt, err *parsingError) {
 		}
 
 		if p.expect(syntax.TokenIn) == nil {
-			err = &parsingError{}
+			err = &parseError{}
 			return
 		}
 
@@ -169,7 +169,7 @@ func (p *parser) forStmt() (stmt syntax.Stmt, err *parsingError) {
 		}
 
 		if p.expect(syntax.TokenBraceL) == nil {
-			err = &parsingError{}
+			err = &parseError{}
 			return
 		}
 
@@ -188,7 +188,7 @@ func (p *parser) forStmt() (stmt syntax.Stmt, err *parsingError) {
 			patternFirstToken,
 			"Expected variable name, but got tuple unpacking.",
 		)
-		err = &parsingError{}
+		err = &parseError{}
 		return
 	}
 
@@ -197,7 +197,7 @@ func (p *parser) forStmt() (stmt syntax.Stmt, err *parsingError) {
 		syntax.TokenEqual,
 		fmt.Sprintf("Expected '=' (or ',' for iteration), got '%s'.", got.Lexeme),
 	) {
-		err = &parsingError{}
+		err = &parseError{}
 		return
 	}
 
@@ -208,7 +208,7 @@ func (p *parser) forStmt() (stmt syntax.Stmt, err *parsingError) {
 	}
 
 	if !p.expectWithMsg(syntax.TokenComma, "Expected limit value.") {
-		err = &parsingError{}
+		err = &parseError{}
 		return
 	}
 
@@ -228,7 +228,7 @@ func (p *parser) forStmt() (stmt syntax.Stmt, err *parsingError) {
 	}
 
 	if p.expect(syntax.TokenBraceL) == nil {
-		err = &parsingError{}
+		err = &parseError{}
 		return
 	}
 
@@ -243,11 +243,11 @@ func (p *parser) forStmt() (stmt syntax.Stmt, err *parsingError) {
 }
 
 // repeatStmt ::= "repeat" blockStmt [ "until" expr ] .
-func (p *parser) repeatStmt() (stmt syntax.Stmt, err *parsingError) {
+func (p *parser) repeatStmt() (stmt syntax.Stmt, err *parseError) {
 	loc := p.prev().Location()
 
 	if p.expect(syntax.TokenBraceL) == nil {
-		err = &parsingError{}
+		err = &parseError{}
 		return
 	}
 
@@ -284,7 +284,7 @@ func (p *parser) repeatStmt() (stmt syntax.Stmt, err *parsingError) {
 }
 
 // returnStmt ::= "return" [ expr ] .
-func (p *parser) returnStmt() (stmt syntax.Stmt, err *parsingError) {
+func (p *parser) returnStmt() (stmt syntax.Stmt, err *parseError) {
 	loc := p.prev().Location()
 
 	if p.check(syntax.TokenSemicolon) {
@@ -303,19 +303,19 @@ func (p *parser) returnStmt() (stmt syntax.Stmt, err *parsingError) {
 }
 
 // breakStmt ::= "break" .
-func (p *parser) breakStmt() (stmt syntax.Stmt, err *parsingError) {
+func (p *parser) breakStmt() (stmt syntax.Stmt, err *parseError) {
 	stmt = syntax.NewBreakStmt(p.prev().Location())
 	return
 }
 
 // continueStmt ::= "continue" .
-func (p *parser) continueStmt() (stmt syntax.Stmt, err *parsingError) {
+func (p *parser) continueStmt() (stmt syntax.Stmt, err *parseError) {
 	stmt = syntax.NewContinueStmt(p.prev().Location())
 	return
 }
 
 // assignmentStmt ::= ( expr "=" expr ) | exprStmt .
-func (p *parser) assignmentStmt() (stmt syntax.Stmt, err *parsingError) {
+func (p *parser) assignmentStmt() (stmt syntax.Stmt, err *parseError) {
 	var expr syntax.Expr
 	expr, err = p.expr()
 	if err != nil {
@@ -339,7 +339,7 @@ func (p *parser) assignmentStmt() (stmt syntax.Stmt, err *parsingError) {
 
 // stmt ::= blockStmt | ifStmt | whileStmt | forStmt | repeatStmt
 // | returnStmt | breakStmt | continueStmt | exprStmt .
-func (p *parser) stmt() (stmt syntax.Stmt, err *parsingError) {
+func (p *parser) stmt() (stmt syntax.Stmt, err *parseError) {
 	switch {
 	case p.match(syntax.TokenBraceL):
 		loc := p.prev().Location()

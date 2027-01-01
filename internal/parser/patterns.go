@@ -15,7 +15,7 @@ import (
 //
 // idPattern    ::= IDENT .
 // tuplePattern ::= "(" IDENT "," [ IDENT { "," IDENT } [ "," ] ] ")"
-func (p *parser) pattern() (pat syntax.Pattern, err *parsingError) {
+func (p *parser) pattern() (pat syntax.Pattern, err *parseError) {
 	loc := p.peek().Location()
 
 	switch {
@@ -34,7 +34,7 @@ func (p *parser) pattern() (pat syntax.Pattern, err *parsingError) {
 		}
 
 		if p.expect(syntax.TokenComma) == nil {
-			err = &parsingError{}
+			err = &parseError{}
 			return
 		}
 
@@ -63,7 +63,7 @@ func (p *parser) pattern() (pat syntax.Pattern, err *parsingError) {
 			}
 
 			if p.expect(syntax.TokenComma) == nil {
-				err = &parsingError{}
+				err = &parseError{}
 			}
 
 			// e.g. (a, b,)
@@ -77,7 +77,7 @@ func (p *parser) pattern() (pat syntax.Pattern, err *parsingError) {
 				"Expected variable name or tuple unpacking, got '%s'.", p.peek().Lexeme,
 			),
 		)
-		err = &parsingError{}
+		err = &parseError{}
 	}
 
 	return
