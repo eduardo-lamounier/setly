@@ -6,8 +6,6 @@ import (
 	"fmt"
 	"math"
 	"os"
-	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/eduardo-lamounier/setly/internal/syntax"
@@ -44,11 +42,10 @@ type Func struct {
 }
 
 type NativeFunc struct {
-	name           string
-	arity          int
-	parameterTypes []types.Type
-	parameterNames []string
-	returnType     types.Type
+	Name           string
+	ParameterTypes []types.Type
+	ParameterNames []string
+	ReturnType     types.Type
 
 	Call func(
 		line int, args []Value, argTypes []types.Type,
@@ -65,202 +62,7 @@ type List struct {
 	Types  []types.Type
 }
 
-var stdScanner = bufio.NewScanner(os.Stdin)
-
-// NOTE: These should also be defined in internal/types:
-
-var (
-	NativePrint = NativeFunc{
-		"print",
-		1,
-		types.NativePrint.ParamsType,
-		[]string{"s"},
-		types.NativePrint.ReturnType,
-
-		func(
-			_ int, args []Value, _ []types.Type,
-		) (Value, types.Type, *Error) {
-			fmt.Println(args[0].Stringify())
-			return nil, nil, nil
-		},
-	}
-	NativeToNum = NativeFunc{
-		"tonum",
-		1,
-		types.NativeToNum.ParamsType,
-		[]string{"s"},
-		types.NativePrint.ReturnType,
-
-		func(
-			line int, args []Value, _ []types.Type,
-		) (Value, types.Type, *Error) {
-			s := args[0].(String)
-			var n Number
-
-			f, err := strconv.ParseFloat(string(s), 64)
-			if err != nil {
-				return nil, nil, &Error{
-					Line: line,
-					Message: fmt.Sprintf(
-						"Could not convert %s to a number.", s,
-					),
-				}
-			}
-
-			n = Number(f)
-			return n, types.Number{}, nil
-		},
-	}
-	NativeToStr = NativeFunc{
-		"tostr",
-		1,
-		types.NativeToStr.ParamsType,
-		[]string{"n"},
-		types.NativeToStr.ReturnType,
-
-		func(
-			_ int, args []Value, _ []types.Type,
-		) (Value, types.Type, *Error) {
-			s := String(args[0].String())
-
-			return s, types.String{}, nil
-		},
-	}
-	NativeInput = NativeFunc{
-		"input",
-		0,
-		types.NativeInput.ParamsType,
-		[]string{},
-		types.NativeInput.ReturnType,
-
-		func(
-			line int, _ []Value, _ []types.Type,
-		) (Value, types.Type, *Error) {
-			s := String("")
-			if stdScanner.Scan() {
-				s = String(stdScanner.Text())
-			}
-
-			if stdScanner.Err() != nil {
-				return nil, nil, &Error{
-					Line:    line,
-					Message: "Something went wrong when reading from the user.",
-				}
-			}
-
-			return s, types.String{}, nil
-		},
-	}
-	NativeLen = NativeFunc{
-		"len",
-		1,
-		types.NativeLen.ParamsType,
-		[]string{},
-		types.NativeLen.ReturnType,
-
-		func(
-			_ int, args []Value, _ []types.Type,
-		) (Value, types.Type, *Error) {
-			return Number(args[0].(List).Len()), types.Number{}, nil
-		},
-	}
-	NativeAppend = NativeFunc{
-		"append",
-		2,
-		types.NativeAppend.ParamsType,
-		[]string{"l", "v"},
-		types.NativeAppend.ReturnType,
-
-		func(
-			line int, args []Value, argTypes []types.Type,
-		) (Value, types.Type, *Error) {
-			l := args[0].(List)
-			v := args[1]
-
-			lty := argTypes[0].(types.List)
-			vty := argTypes[1]
-
-			if !lty.ElementType.Equals(vty) {
-				return nil, nil, &Error{
-					Line: line,
-					Message: fmt.Sprintf(
-						"Tried using value of type %s as %s when appending to list.",
-						vty, lty.ElementType,
-					),
-				}
-			}
-
-			l.Values = append(l.Values, v)
-			l.Types = append(l.Types, vty)
-
-			return l, lty, nil
-		},
-	}
-	NativeRemove = NativeFunc{
-		"remove",
-		2,
-		types.NativeRemove.ParamsType,
-		[]string{"l", "i"},
-		types.NativeRemove.ReturnType,
-
-		func(
-			line int, args []Value, argTypes []types.Type,
-		) (Value, types.Type, *Error) {
-			l := args[0].(List)
-			v := args[1].(Number)
-
-			var list List
-			list.Values = make([]Value, len(l.Values))
-			list.Types = make([]types.Type, len(l.Types))
-
-			copy(list.Values, l.Values)
-			copy(list.Types, l.Types)
-
-			lty := argTypes[0].(types.List)
-
-			idx := int(v)
-
-			list.Values = slices.Delete(list.Values, idx, idx+1)
-			list.Types = slices.Delete(list.Types, idx, idx+1)
-
-			return list, lty, nil
-		},
-	}
-)
-
-var NativeFunctions = map[string]struct {
-	Value NativeFunc
-	Type  types.Func
-}{
-	"print": {
-		Value: NativePrint,
-		Type:  types.NativePrint,
-	},
-	"tonum": {
-		Value: NativeToNum,
-		Type:  types.NativeToNum,
-	},
-	"tostr": {
-		Value: NativeToStr,
-		Type:  types.NativeToStr,
-	},
-	"input": {
-		Value: NativeInput,
-		Type:  types.NativeInput,
-	},
-	"len": {
-		Value: NativeLen,
-		Type:  types.NativeLen,
-	},
-	"append": {
-		Value: NativeAppend,
-		Type:  types.NativeAppend,
-	},
-	"remove": {
-		Value: NativeRemove,
-		Type:  types.NativeRemove,
-	},
-}
+var StdScanner = bufio.NewScanner(os.Stdin)
 
 func (f Func) aCallable()       {}
 func (f NativeFunc) aCallable() {}
@@ -313,20 +115,20 @@ func (f Func) String() string {
 func (f NativeFunc) String() string {
 	params := make([]string, f.Arity())
 
-	for i := range f.arity {
+	for i := range f.Arity() {
 		params[i] = fmt.Sprintf(
 			"%s %s",
-			f.parameterNames[i], f.parameterTypes[i],
+			f.ParameterNames[i], f.ParameterTypes[i],
 		)
 	}
 
-	if f.returnType == nil {
+	if f.ReturnType == nil {
 		return fmt.Sprintf("func(%s)", strings.Join(params, ","))
 	}
 
 	return fmt.Sprintf(
 		"func(%s) -> %s",
-		strings.Join(params, ","), f.returnType,
+		strings.Join(params, ","), f.ReturnType,
 	)
 }
 
@@ -367,7 +169,7 @@ func (f Func) Stringify() string {
 }
 
 func (f NativeFunc) Stringify() string {
-	return "<function " + f.name + ">"
+	return "<function " + f.Name + ">"
 }
 
 func (t Tuple) Stringify() string {
@@ -420,7 +222,7 @@ func (f Func) Arity() int {
 }
 
 func (f NativeFunc) Arity() int {
-	return f.arity
+	return len(f.ParameterNames)
 }
 
 func (t Tuple) Get(idx int) (value Value, typ types.Type) {

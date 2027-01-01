@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/eduardo-lamounier/setly/internal/diagnostics"
+	"github.com/eduardo-lamounier/setly/internal/native"
 	"github.com/eduardo-lamounier/setly/internal/syntax"
 	"github.com/eduardo-lamounier/setly/internal/types"
 	"github.com/eduardo-lamounier/setly/internal/util/stack"
@@ -549,8 +550,8 @@ func Resolve(
 		r.defineType(name)
 	}
 
-	for name := range types.NativeFunctions {
-		r.defineVar(name)
+	for _, function := range native.Functions {
+		r.defineVar(function.Name)
 	}
 
 	_ = r.resolveAll(stmts)

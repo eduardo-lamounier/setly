@@ -3,6 +3,7 @@ package typechecker
 import (
 	"fmt"
 
+	"github.com/eduardo-lamounier/setly/internal/native"
 	"github.com/eduardo-lamounier/setly/internal/syntax"
 	"github.com/eduardo-lamounier/setly/internal/types"
 )
@@ -24,8 +25,8 @@ func globalContext() *context {
 			global.defineType(name, typ)
 		}
 
-		for name, function := range types.NativeFunctions {
-			global.defineVar(name, function)
+		for _, function := range native.Functions {
+			global.defineVar(function.Name, function.Type)
 		}
 	}
 

@@ -66,28 +66,6 @@ var NativeTypes = map[string]Type{
 	"nil":     Nil{},
 }
 
-// NOTE: These should also be defined in internal/runtime:
-
-var (
-	NativePrint  = NewFunc([]Type{Any{}}, nil)
-	NativeToNum  = NewFunc([]Type{String{}}, Number{})
-	NativeToStr  = NewFunc([]Type{Number{}}, String{})
-	NativeInput  = NewFunc([]Type{}, String{})
-	NativeLen    = NewFunc([]Type{NewList(Any{})}, Number{})
-	NativeAppend = NewFunc([]Type{NewList(Any{}), Any{}}, NewList(Any{}))
-	NativeRemove = NewFunc([]Type{NewList(Any{}), Number{}}, NewList(Any{}))
-)
-
-var NativeFunctions = map[string]Func{
-	"print":  NativePrint,
-	"tonum":  NativeToNum,
-	"tostr":  NativeToStr,
-	"input":  NativeInput,
-	"len":    NativeLen,
-	"append": NativeAppend,
-	"remove": NativeRemove,
-}
-
 func (t Invalid) aType() {}
 func (t Any) aType()     {}
 func (t Never) aType()   {}
