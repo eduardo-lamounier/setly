@@ -56,16 +56,6 @@ type Named struct {
 	Underlying Type
 }
 
-var NativeTypes = map[string]Type{
-	"any":     Any{},
-	"never":   Never{},
-	"unknown": Unknown{},
-	"number":  Number{},
-	"string":  String{},
-	"bool":    Bool{},
-	"nil":     Nil{},
-}
-
 func (t Invalid) aType() {}
 func (t Any) aType()     {}
 func (t Never) aType()   {}

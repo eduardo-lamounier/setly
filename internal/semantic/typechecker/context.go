@@ -21,8 +21,8 @@ func globalContext() *context {
 	if global == nil {
 		global = newContext(nil)
 
-		for name, typ := range types.NativeTypes {
-			global.defineType(name, typ)
+		for _, typ := range native.Types {
+			global.defineType(typ.Name, typ.Type)
 		}
 
 		for _, function := range native.Functions {

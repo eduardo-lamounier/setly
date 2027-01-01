@@ -8,7 +8,6 @@ import (
 	"github.com/eduardo-lamounier/setly/internal/diagnostics"
 	"github.com/eduardo-lamounier/setly/internal/native"
 	"github.com/eduardo-lamounier/setly/internal/syntax"
-	"github.com/eduardo-lamounier/setly/internal/types"
 	"github.com/eduardo-lamounier/setly/internal/util/stack"
 )
 
@@ -546,8 +545,8 @@ func Resolve(
 		Types:    typs,
 	}
 
-	for name := range types.NativeTypes {
-		r.defineType(name)
+	for _, typ := range native.Types {
+		r.defineType(typ.Name)
 	}
 
 	for _, function := range native.Functions {

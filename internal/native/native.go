@@ -16,6 +16,11 @@ type Func struct {
 	Value runtime.Value
 }
 
+type Type struct {
+	Name string
+	Type types.Type
+}
+
 func Define(env *runtime.Environment) {
 	for _, function := range Functions {
 		env.Define(function.Name, function.Type, function.Value)
@@ -191,6 +196,16 @@ var Functions = []Func{
 	),
 }
 
+var Types = []Type{
+	newNativeType("any", types.Any{}),
+	newNativeType("never", types.Never{}),
+	newNativeType("unknown", types.Unknown{}),
+	newNativeType("number", types.Number{}),
+	newNativeType("string", types.String{}),
+	newNativeType("bool", types.Bool{}),
+	newNativeType("nil", types.Nil{}),
+}
+
 func newNativeFunc(
 	name string,
 	params []string,
@@ -217,5 +232,12 @@ func newNativeFunc(
 			ReturnType:     ret,
 			Call:           call,
 		},
+	}
+}
+
+func newNativeType(name string, typ types.Type) Type {
+	return Type{
+		Name: name,
+		Type: typ,
 	}
 }
