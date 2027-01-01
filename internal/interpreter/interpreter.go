@@ -7,6 +7,7 @@ import (
 	"math"
 	"slices"
 
+	"github.com/eduardo-lamounier/setly/internal/native"
 	"github.com/eduardo-lamounier/setly/internal/runtime"
 	"github.com/eduardo-lamounier/setly/internal/syntax"
 	"github.com/eduardo-lamounier/setly/internal/types"
@@ -42,6 +43,17 @@ func (c returnCompletion) completion()   {}
 func (c normalCompletion) completion()   {}
 func (c breakCompletion) completion()    {}
 func (c continueCompletion) completion() {}
+
+var gl *runtime.Environment = nil
+
+func global() *runtime.Environment {
+	if gl == nil {
+		gl = runtime.GlobalEnvironment()
+		native.Define(gl)
+	}
+
+	return gl
+}
 
 func (i interpreter) typeFromValue(value runtime.Value) types.Type {
 	switch value := value.(type) {
@@ -813,7 +825,7 @@ func Interpret(
 	opts Options,
 ) *runtime.Error {
 	i := interpreter{
-		Environment:     runtime.GlobalEnvironment(),
+		Environment:     global(),
 		ElaboratedTypes: elaboratedTypes,
 		Vars:            vars,
 		Opts:            opts,
