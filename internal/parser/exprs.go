@@ -535,8 +535,7 @@ func (p *parser) logicalNotExpr() (expr syntax.Expr, err *parseError) {
 // logicalAndExpr ::= logicalNotExpr { "and" logicalNotExpr } .
 func (p *parser) logicalAndExpr() (expr syntax.Expr, err *parseError) {
 	expr, err = p.logicalNotExpr()
-
-	if expr != nil {
+	if err != nil {
 		return
 	}
 
